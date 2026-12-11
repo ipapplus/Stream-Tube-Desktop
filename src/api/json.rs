@@ -440,11 +440,14 @@ pub fn now() -> i64 {
 }
 
 pub fn relative_from_ts(ts: i64) -> String {
-    use crate::i18n::{self, AppLanguage};
+    relative_elapsed(now().saturating_sub(ts), crate::i18n::language())
+}
 
-    let d = (now() - ts).max(0);
+fn relative_elapsed(d: i64, language: crate::i18n::AppLanguage) -> String {
+    use crate::i18n::AppLanguage;
+
     let (n, messages, ru, uk, pl, ar) = if d < 60 {
-        return i18n::t("just now").into();
+        return language.translate("just now").into();
     } else if d < 3600 {
         (
             d / 60,
@@ -452,7 +455,7 @@ pub fn relative_from_ts(ts: i64) -> String {
             ["минуту", "минуты", "минут"],
             ["хвилину", "хвилини", "хвилин"],
             ["minutę", "minuty", "minut"],
-            ["دقيقة واحدة", "دقيقتين", "دقائق", "دقيقة"],
+            ["دقيقة", "دقيقتين", "دقائق"],
         )
     } else if d < 86400 {
         (
@@ -461,7 +464,7 @@ pub fn relative_from_ts(ts: i64) -> String {
             ["час", "часа", "часов"],
             ["годину", "години", "годин"],
             ["godzinę", "godziny", "godzin"],
-            ["ساعة واحدة", "ساعتين", "ساعات", "ساعة"],
+            ["ساعة", "ساعتين", "ساعات"],
         )
     } else if d < 7 * 86400 {
         (
@@ -470,7 +473,7 @@ pub fn relative_from_ts(ts: i64) -> String {
             ["день", "дня", "дней"],
             ["день", "дні", "днів"],
             ["dzień", "dni", "dni"],
-            ["يوم واحد", "يومين", "أيام", "يوماً"],
+            ["يوم", "يومين", "أيام"],
         )
     } else if d < 30 * 86400 {
         (
@@ -479,7 +482,7 @@ pub fn relative_from_ts(ts: i64) -> String {
             ["неделю", "недели", "недель"],
             ["тиждень", "тижні", "тижнів"],
             ["tydzień", "tygodnie", "tygodni"],
-            ["أسبوع واحد", "أسبوعين", "أسابيع", "أسبوعاً"],
+            ["أسبوع", "أسبوعين", "أسابيع"],
         )
     } else if d < 365 * 86400 {
         (
@@ -488,7 +491,7 @@ pub fn relative_from_ts(ts: i64) -> String {
             ["месяц", "месяца", "месяцев"],
             ["місяць", "місяці", "місяців"],
             ["miesiąc", "miesiące", "miesięcy"],
-            ["شهر واحد", "شهرين", "أشهر", "شهراً"],
+            ["شهر", "شهرين", "أشهر"],
         )
     } else {
         (
@@ -497,26 +500,26 @@ pub fn relative_from_ts(ts: i64) -> String {
             ["год", "года", "лет"],
             ["рік", "роки", "років"],
             ["rok", "lata", "lat"],
-            ["سنة واحدة", "سنتين", "سنوات", "سنة"],
+            ["سنة", "سنتين", "سنوات"],
         )
     };
 
-    if i18n::language() == AppLanguage::Arabic {
-        return match n {
-            1 => format!("قبل {}", ar[0]),
-            2 => format!("قبل {}", ar[1]),
-            3..=10 => format!("قبل {n} {}", ar[2]),
-            _ => format!("قبل {n} {}", ar[3]),
-        };
-    }
-
-    let (forms, suffix) = match i18n::language() {
+    let (forms, suffix) = match language {
         AppLanguage::Russian => (ru, "назад"),
         AppLanguage::Ukrainian => (uk, "тому"),
         AppLanguage::Polish => (pl, "temu"),
-        _ => return i18n::format(messages[usize::from(n != 1)], &[&n]),
+        AppLanguage::Arabic => {
+            let [singular, dual, plural] = ar;
+            return match n {
+                1 => format!("قبل {singular}"),
+                2 => format!("قبل {dual}"),
+                _ if (3..=10).contains(&(n % 100)) => format!("قبل {n} {plural}"),
+                _ => format!("قبل {n} {singular}"),
+            };
+        }
+        _ => return language.format(messages[usize::from(n != 1)], &[&n], true),
     };
-    let form = if i18n::language() == AppLanguage::Polish {
+    let form = if language == AppLanguage::Polish {
         match n {
             1 => forms[0],
             _ if matches!(n % 10, 2..=4) && !matches!(n % 100, 12..=14) => forms[1],
@@ -563,6 +566,19 @@ fn trim_dec(v: f64, suf: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arabic_relative_time_uses_singular_dual_and_plural_forms() {
+        use crate::i18n::AppLanguage::{Arabic, English};
+        assert_eq!(relative_elapsed(0, Arabic), "الآن");
+        assert_eq!(relative_elapsed(60, Arabic), "قبل دقيقة");
+        assert_eq!(relative_elapsed(120, Arabic), "قبل دقيقتين");
+        assert_eq!(relative_elapsed(180, Arabic), "قبل 3 دقائق");
+        assert_eq!(relative_elapsed(11 * 60, Arabic), "قبل 11 دقيقة");
+        assert_eq!(relative_elapsed(2 * 86400, Arabic), "قبل يومين");
+        assert_eq!(relative_elapsed(180, English), "3 minutes ago");
+    }
+
     #[test]
     fn rel() {
         let n = now();

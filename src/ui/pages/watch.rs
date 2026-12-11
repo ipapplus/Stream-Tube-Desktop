@@ -1,11 +1,12 @@
 use crate::api::innertube;
-use crate::i18n::{t as translate, tf};
 use crate::api::json::compact_number;
 use crate::api::services::{self, Votes};
 use crate::api::types::*;
+use crate::i18n::{self, t as translate, tf};
+use crate::metrics::{self, MetricKind};
 use crate::player::controller::{Player, PlayerEvent, player};
 use crate::store;
-use crate::ui::app::{Route, UiState, navigate, open_in_new_tab, open_menu};
+use crate::ui::app::{Route, UiState, navigate, open_menu};
 use crate::ui::cards::*;
 use crate::ui::widgets::*;
 use crate::ui::*;
@@ -344,7 +345,7 @@ impl WatchPage {
             return None;
         }
         let header = div()
-            .flex()
+            .flex_row_dir(cx)
             .items_center()
             .gap_2()
             .px_3()
@@ -414,7 +415,7 @@ impl WatchPage {
             };
             let msg_key = if m.id.is_empty() { i.to_string() } else { m.id.clone() };
             let mut row = div()
-                .flex()
+                .flex_row_dir(cx)
                 .items_start()
                 .gap_2()
                 .py_1()
@@ -426,7 +427,7 @@ impl WatchPage {
                         .text_sm()
                         .child(
                             div()
-                                .flex()
+                                .flex_row_dir(cx)
                                 .flex_wrap()
                                 .gap_1()
                                 .items_center()
@@ -455,7 +456,7 @@ impl WatchPage {
         };
         localize_placeholder(&chat.input, chat_placeholder, window, cx);
         let input_row = div()
-            .flex()
+            .flex_row_dir(cx)
             .items_center()
             .gap_2()
             .px_3()
@@ -507,8 +508,8 @@ impl WatchPage {
                             channel_id: Some(w.channel.id.clone()).filter(|c| !c.is_empty()),
                             channel_avatar: w.channel.avatar.clone(),
                             thumbnail: innertube::default_thumb(&w.id),
-                            views_text: Some(w.views_text.clone()),
-                            published_text: Some(w.date_text.clone()),
+                            views_text: Some(w.views_text.clone()).filter(|text| !text.trim().is_empty()),
+                            published_text: Some(w.date_text.clone()).filter(|text| !text.trim().is_empty()),
                             is_live: w.is_live,
                             ..Default::default()
                         };
@@ -518,6 +519,9 @@ impl WatchPage {
                                 p.heatmap = heatmap;
                                 let dur = p.video.as_ref().and_then(|v| v.duration_secs);
                                 let mut v = full.clone();
+                                if let Some(previous) = &p.video {
+                                    v.fill_missing_card_details(previous);
+                                }
                                 v.duration_secs = dur.or(Some(p.duration as u64));
                                 v.duration_text = v.duration_secs.filter(|d| *d > 0).map(crate::api::json::format_duration);
                                 if p.channel_id.is_none() {
@@ -762,10 +766,11 @@ impl WatchPage {
         let like_n = base_likes.map(|n| shift(n, was == 1, rating == 1));
         let dislike_n = self.votes.as_ref().map(|v| shift(v.dislikes, was == -1, rating == -1));
         let likes = like_n
-            .map(vote_count)
+            .map(|n| metrics::arabic_or(MetricKind::Likes, n, vote_count(n)))
             .or_else(|| w.likes_text.clone().filter(|t| !t.chars().any(|c| c.is_ascii_digit())))
             .unwrap_or_else(|| translate("Like").into());
-        let dislikes = dislike_n.map(vote_count);
+        let dislikes =
+            dislike_n.map(|n| metrics::arabic_or(MetricKind::Dislikes, n, vote_count(n)));
         let ratio = like_n.zip(dislike_n).filter(|(l, d)| l + d > 0).map(|(l, d)| l as f32 / (l + d) as f32);
         let video_item = player(cx).read(cx).video.clone().unwrap_or_else(|| VideoItem { id: w.id.clone(), title: w.title.clone(), ..Default::default() });
         let cid = w.channel.id.clone();
@@ -789,20 +794,20 @@ impl WatchPage {
             .child(selectable_text(SharedString::from(format!("watch-title-{}", w.id)), title).text_xl().font_weight(FontWeight::BOLD).text_color(p.text))
             .child(
                 div()
-                    .flex()
+                    .flex_row_dir(cx)
                     .flex_wrap()
                     .items_center()
                     .justify_between()
                     .gap_3()
                     .child(
                         div()
-                            .flex()
+                            .flex_row_dir(cx)
                             .items_center()
                             .gap_3()
                             .child(
                                 div()
                                     .id("w-chan")
-                                    .flex()
+                                    .flex_row_dir(cx)
                                     .items_center()
                                     .gap_3()
                                     .cursor_pointer()
@@ -831,14 +836,18 @@ impl WatchPage {
                                                     .text_color(p.text)
                                                     .child(gpui_kit::base::SelectableText::new(SharedString::from(format!("w-chan-name-{}", w.id)), w.channel.name.clone())),
                                             )
-                                            .when_some(w.channel.subscribers_text.clone().filter(|_| !store::settings_snapshot().hide_subscriber_counts), |d, t| d.child(div().text_xs().text_color(p.text2).child(t))),
+                                            .when_some(
+                                                metrics::from_text_selectable(MetricKind::Subscribers, w.channel.subscribers_text.as_deref())
+                                                    .filter(|_| !store::settings_snapshot().hide_subscriber_counts),
+                                                |d, t| d.child(div().text_xs().text_color(p.text2).child(t)),
+                                            ),
                                     ),
                             )
-                            .child(div().ml_3().child(subscribe_button("w-sub".into(), &channel, subscribed, cx))),
+                            .child(div().ms(rems(0.75), cx).child(subscribe_button("w-sub".into(), &channel, subscribed, cx))),
                     )
                     .child(
                         div()
-                            .flex()
+                            .flex_row_dir(cx)
                             .items_center()
                             .gap_2()
                             .child(
@@ -917,11 +926,12 @@ impl WatchPage {
                             .child(pill("w-dl", Some("download"), "Download", cx).on_click(move |ev, window, cx| {
                                 open_menu(ev.position(), download_menu_items(&v_dl, ev.position()), window, cx);
                             }))
-                            .child(pill("w-save", Some("bookmark"), "Save", cx).on_click(move |_, window, cx| {
+                            .child(pill("w-save", Some("bookmark"), "Save", cx)
+                                .role(Role::Button).accessibility_id("watch-save").aria_label(translate("Save")).on_click(move |_, window, cx| {
                                 crate::ui::app::open_save_dialog(v_save.clone(), window, cx)
                             }))
                             .child(
-                                pill("w-more", Some("ellipsis"), "", cx).w_9().px_0().justify_center().on_click(move |ev, window, cx| {
+                                pill("w-more", Some("ellipsis"), "", cx).role(Role::Button).accessibility_id("watch-options").aria_label(translate("Show more")).w_9().px_0().justify_center().on_click(move |ev, window, cx| {
                                     open_menu(ev.position(), video_menu_items(&v_more), window, cx);
                                 }),
                             ),
@@ -935,7 +945,11 @@ impl WatchPage {
         let p = pal(cx);
         let expanded = self.desc_expanded;
         let s = store::settings_snapshot();
-        let views = if s.hide_view_counts { String::new() } else { w.views_text.clone() };
+        let views = if s.hide_view_counts {
+            None
+        } else {
+            Some(w.views_text.as_str())
+        };
         let desc = if expanded {
             w.description.clone()
         } else {
@@ -943,6 +957,41 @@ impl WatchPage {
             w.description[..end].trim_end_matches('\r').to_string()
         };
         let chapters = w.chapters.clone();
+        let localized_views = views.and_then(|v| metrics::from_text(MetricKind::Views, Some(v)));
+        let metadata = if LayoutDirection::global(cx).is_rtl() {
+            // Arabic reads the date before the view count. Values are kept in
+            // separate elements with display-only LRI/PDI isolation, so a
+            // numeric date cannot absorb the following Arabic count and the
+            // stored/copyable source strings remain untouched.
+            let has_both = localized_views.is_some() && !w.date_text.is_empty();
+            div()
+                .flex_row_dir(cx)
+                .flex_wrap()
+                .gap_x_3()
+                .gap_y_1()
+                .when(!w.date_text.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .id(SharedString::from(format!("watch-date-{}", w.id)))
+                            .text_start(cx)
+                            .child(i18n::isolate_ltr(&w.date_text)),
+                    )
+                })
+                .when(has_both, |d| d.child("·"))
+                .when_some(localized_views, |d, v| {
+                    d.child(
+                        div()
+                            .id(SharedString::from(format!("watch-views-{}", w.id)))
+                            .text_start(cx)
+                            .child(v),
+                    )
+                })
+        } else {
+            selectable_text(
+                SharedString::from(format!("watch-meta-{}", w.id)),
+                format!("{}  {}", views.unwrap_or_default(), w.date_text),
+            )
+        };
         div()
             .id("desc")
             .flex()
@@ -961,7 +1010,12 @@ impl WatchPage {
                     cx.notify();
                 }
             }))
-            .child(selectable_text(SharedString::from(format!("watch-meta-{}", w.id)), format!("{views}  {}", w.date_text)).text_sm().font_weight(FontWeight::SEMIBOLD).text_color(p.text))
+            .child(
+                metadata
+                    .text_sm()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.text),
+            )
             .child(div().text_sm().text_color(p.text).child(rich_text_with_links("desc-text", desc, &w.description_links)))
             .when(expanded && !chapters.is_empty() && !s.hide_chapters, |d| {
                 let radius = rems(0.375 * thumbnail_corner_scale());
@@ -973,7 +1027,7 @@ impl WatchPage {
                         .pt_3()
                         .child(
                             div()
-                                .flex()
+                                .flex_row_dir(cx)
                                 .items_center()
                                 .justify_between()
                                 .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child(translate("Chapters")))
@@ -997,32 +1051,61 @@ impl WatchPage {
                                         }),
                                 ),
                         )
-                        .child(div().flex().gap_2().overflow_hidden().children(chapters.into_iter().enumerate().map(|(i, c)| {
-                            let t = c.start;
-                            div()
-                                .id(SharedString::from(format!("chap-{i}")))
-                                .flex()
-                                .flex_col()
-                                .flex_none()
-                                .w(px(160.))
-                                .gap_1()
-                                .p_1()
-                                .rounded_lg()
-                                .cursor_pointer()
-                                .hover(move |s| s.bg(p.hover))
-                                .when_some(c.thumbnail.clone(), |d, th| d.child(img(SharedString::from(th)).w(px(152.)).h(px(86.)).rounded(radius)))
-                                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text).text_ellipsis().line_clamp(2).child(c.title.clone()))
-                                .child(div().text_xs().text_color(p.link).child(crate::api::json::format_duration(t as u64)))
-                                .on_click(move |_, window, cx| {
-                                    cx.stop_propagation();
-                                    jump_to(t, window, cx)
-                                })
-                        }))),
+                        .child(div().flex().gap_2().overflow_hidden().children(
+                            chapters.into_iter().enumerate().map(|(i, c)| {
+                                let t = c.start;
+                                div()
+                                    .id(SharedString::from(format!("chap-{i}")))
+                                    .flex()
+                                    .flex_col()
+                                    .flex_none()
+                                    .w(px(160.))
+                                    .gap_1()
+                                    .p_1()
+                                    .rounded_lg()
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(p.hover))
+                                    .when_some(c.thumbnail.clone(), |d, th| {
+                                        d.child(
+                                            img(SharedString::from(th))
+                                                .w(px(152.))
+                                                .h(px(86.))
+                                                .rounded(radius),
+                                        )
+                                    })
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(p.text)
+                                            .text_ellipsis()
+                                            .line_clamp(2)
+                                            .child(c.title.clone()),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(p.link)
+                                            .child(crate::api::json::format_duration(t as u64)),
+                                    )
+                                    .on_click(move |_, window, cx| {
+                                        cx.stop_propagation();
+                                        jump_to(t, window, cx)
+                                    })
+                            }),
+                        )),
                 )
             })
             .child(
                 div()
                     .id("desc-toggle")
+                    .role(Role::Button)
+                    .accessibility_id("watch-description")
+                    .aria_label(translate(if expanded {
+                        "Show less"
+                    } else {
+                        "Expand description"
+                    }))
                     .text_sm()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(p.text)
@@ -1096,7 +1179,7 @@ impl WatchPage {
         if !crate::api::web::is_current_session(&draft.account) { return None; }
         Some(div().flex().flex_col().gap_2()
             .child(Input::new(&draft.input).disabled(draft.sending))
-            .child(div().flex().justify_end().gap_2()
+            .child(div().flex_row_dir(cx).justify_flex_end().gap_2()
                 .child(pill("comment-cancel", None, "Cancel", cx).when(!draft.sending, |button| {
                     button.on_click(cx.listener(|this, _, _, cx| { this.comment_draft = None; cx.notify(); }))
                 }))
@@ -1152,7 +1235,13 @@ impl WatchPage {
         }
         let mut col = div().flex().flex_col().child(me);
         for (k, &j) in kids.iter().enumerate() {
-            col = col.child(thread_branch(self.reply_subtree(list, parents, j, cx), k + 1 == kids.len(), 24., p.border));
+            col = col.child(thread_branch(
+                self.reply_subtree(list, parents, j, cx),
+                k + 1 == kids.len(),
+                24.,
+                p.border,
+                cx,
+            ));
         }
         col.into_any_element()
     }
@@ -1164,116 +1253,206 @@ impl WatchPage {
         let token = c.replies_token.clone();
         let replies = self.replies.get(&c.id);
         let author_id = c.author_id.clone();
-        let mut el = div()
-            .flex()
-            .gap_4()
-            .child({
-                let a = avatar(c.author_avatar.as_deref(), px(if is_reply { 24. } else { 40. }), &c.author, cx).into_any_element();
-                if thread || (!is_reply && replies.is_some()) {
-                    // the thread line starts under the avatar of an opened comment
-                    div().flex().flex_col().items_center().flex_none().child(a).child(div().flex_1().w(px(2.)).mt_1().bg(p.border)).into_any_element()
-                } else {
-                    a
-                }
-            })
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .gap_1()
-                    .when(c.is_pinned, |d| d.child(div().flex().items_center().gap_1().text_xs().text_color(p.text2).child(icon("pin").size_3().text_color(p.text2)).child(translate("Pinned"))))
-                    .child(
+        let mut el =
+            div()
+                .flex_row_dir(cx)
+                .gap_4()
+                .child({
+                    let a = avatar(
+                        c.author_avatar.as_deref(),
+                        px(if is_reply { 24. } else { 40. }),
+                        &c.author,
+                        cx,
+                    )
+                    .into_any_element();
+                    if thread || (!is_reply && replies.is_some()) {
+                        // the thread line starts under the avatar of an opened comment
                         div()
                             .flex()
+                            .flex_col()
                             .items_center()
-                            .gap_2()
-                            .child(
+                            .flex_none()
+                            .child(a)
+                            .child(div().flex_1().w(px(2.)).mt_1().bg(p.border))
+                            .into_any_element()
+                    } else {
+                        a
+                    }
+                })
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_1()
+                        .when(c.is_pinned, |d| {
+                            d.child(
                                 div()
-                                    .id(SharedString::from(format!("ca-{}", c.id)))
+                                    .flex_row_dir(cx)
+                                    .items_center()
+                                    .gap_1()
                                     .text_xs()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .cursor_pointer()
-                                    .when(c.is_creator, |d| d.px_2().rounded_full().bg(p.hover))
-                                    .text_color(p.text)
-                                    .child(gpui_kit::base::SelectableText::new(SharedString::from(format!("ca-txt-{}", c.id)), c.author.clone()))
-                                    .on_click(move |_, window, cx| {
-                                        if has_text_selection(window, cx) {
-                                            return;
-                                        }
-                                        if let Some(a) = author_id.clone() {
-                                            navigate(Route::Channel(a), window, cx)
-                                        }
-                                    }),
+                                    .text_color(p.text2)
+                                    .child(icon("pin").size_3().text_color(p.text2))
+                                    .child(translate("Pinned")),
                             )
-                            .when(c.is_verified, |d| d.child(icon("badge-check").size_3().text_color(p.text2)))
-                            .child(div().text_xs().text_color(p.text2).child(c.published.clone())),
-                    )
-                    .child(div().text_sm().text_color(p.text).child(comment_body(format!("ct-{}", c.id), c, cx)))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_4()
-                            .text_xs()
-                            .text_color(p.text2)
-                            .child({
-                                let can_react = self.comment_account().is_some()
-                                    && !self.sending_reactions.contains(&c.id)
-                                    && !(if c.actions.liked { &c.actions.unlike } else { &c.actions.like }).is_empty();
-                                let comment = c.clone();
-                                div().id(SharedString::from(format!("comment-like-{}", c.id)))
-                                    .flex().items_center().gap_1().p_1().rounded_md()
-                                    .child(icon("thumbs-up").size_4().text_color(if c.actions.liked { p.link } else { p.text2 }))
-                                    .child(c.likes.clone())
-                                    .when(can_react, |button| button.cursor_pointer().hover(move |s| s.bg(p.hover))
-                                        .on_click(cx.listener(move |this, _, _, cx| this.toggle_comment_like(comment.clone(), cx))))
-                            })
-                            .child(icon("thumbs-down").size_4().text_color(p.text2))
-                            .when_some(c.actions.reply.clone().filter(|_| self.comment_account().is_some()), |d, params| {
-                                let id = c.id.clone();
-                                d.child(pill(SharedString::from(format!("comment-reply-{}", id)), None, "Reply", cx)
-                                    .on_click(cx.listener(move |this, _, window, cx| this.compose_comment(Some(id.clone()), params.clone(), window, cx))))
-                            })
-                            .when(c.hearted, |d| d.child(icon("heart").size_4().text_color(rgb(0xff0033)))),
-                    )
-                    .children(self.comment_editor(Some(&c.id), cx))
-                    .when_some(token.filter(|_| !is_reply), |d, tok| {
-                        let open = replies.is_some();
-                        let cid2 = cid.clone();
-                        d.child(
+                        })
+                        .child(
                             div()
-                                .id(SharedString::from(format!("cr-btn-{}", c.id)))
-                                .flex()
-                                // as wide as its text (it stretched across the column)
-                                .self_start()
+                                .flex_row_dir(cx)
                                 .items_center()
                                 .gap_2()
-                                .px_3()
-                                .py_1p5()
-                                .rounded_full()
-                                .text_sm()
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(p.link)
-                                .cursor_pointer()
-                                // youtube.com tints its replies button blue on hover and press
-                                .hover(move |s| s.bg(p.link.opacity(0.15)))
-                                .active(move |s| s.bg(p.link.opacity(0.25)))
-                                .child(icon(if open { "chevron-up" } else { "chevron-down" }).size_4().text_color(p.link))
-                                .child(reply_count_label(&c.reply_count))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    if this.replies.contains_key(&cid2) {
-                                        this.replies.remove(&cid2);
-                                        cx.notify();
-                                    } else {
-                                        this.load_replies(cid2.clone(), tok.clone(), cx);
-                                    }
-                                })),
+                                .child(
+                                    div()
+                                        .id(SharedString::from(format!("ca-{}", c.id)))
+                                        .text_xs()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .cursor_pointer()
+                                        .when(c.is_creator, |d| d.px_2().rounded_full().bg(p.hover))
+                                        .text_color(p.text)
+                                        .child(gpui_kit::base::SelectableText::new(
+                                            SharedString::from(format!("ca-txt-{}", c.id)),
+                                            c.author.clone(),
+                                        ))
+                                        .on_click(move |_, window, cx| {
+                                            if has_text_selection(window, cx) {
+                                                return;
+                                            }
+                                            if let Some(a) = author_id.clone() {
+                                                navigate(Route::Channel(a), window, cx)
+                                            }
+                                        }),
+                                )
+                                .when(c.is_verified, |d| {
+                                    d.child(icon("badge-check").size_3().text_color(p.text2))
+                                })
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(p.text2)
+                                        .child(c.published.clone()),
+                                ),
                         )
-                    }),
-            )
-            .into_any_element();
+                        .child(div().text_sm().text_color(p.text).child(comment_body(
+                            format!("ct-{}", c.id),
+                            c,
+                            cx,
+                        )))
+                        .child(
+                            div()
+                                .flex_row_dir(cx)
+                                .items_center()
+                                .gap_4()
+                                .text_xs()
+                                .text_color(p.text2)
+                                .child({
+                                    let can_react = self.comment_account().is_some()
+                                        && !self.sending_reactions.contains(&c.id)
+                                        && !(if c.actions.liked {
+                                            &c.actions.unlike
+                                        } else {
+                                            &c.actions.like
+                                        })
+                                        .is_empty();
+                                    let comment = c.clone();
+                                    div()
+                                        .id(SharedString::from(format!("comment-like-{}", c.id)))
+                                        .flex_row_dir(cx)
+                                        .items_center()
+                                        .gap_1()
+                                        .p_1()
+                                        .rounded_md()
+                                        .child(icon("thumbs-up").size_4().text_color(
+                                            if c.actions.liked { p.link } else { p.text2 },
+                                        ))
+                                        .child(
+                                            metrics::from_text_selectable(
+                                                MetricKind::Likes,
+                                                Some(&c.likes),
+                                            )
+                                            .unwrap_or_else(|| c.likes.clone()),
+                                        )
+                                        .when(can_react, |button| {
+                                            button
+                                                .cursor_pointer()
+                                                .hover(move |s| s.bg(p.hover))
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    this.toggle_comment_like(comment.clone(), cx)
+                                                }))
+                                        })
+                                })
+                                .child(icon("thumbs-down").size_4().text_color(p.text2))
+                                .when_some(
+                                    c.actions
+                                        .reply
+                                        .clone()
+                                        .filter(|_| self.comment_account().is_some()),
+                                    |d, params| {
+                                        let id = c.id.clone();
+                                        d.child(
+                                            pill(
+                                                SharedString::from(format!("comment-reply-{}", id)),
+                                                None,
+                                                "Reply",
+                                                cx,
+                                            )
+                                            .on_click(
+                                                cx.listener(move |this, _, window, cx| {
+                                                    this.compose_comment(
+                                                        Some(id.clone()),
+                                                        params.clone(),
+                                                        window,
+                                                        cx,
+                                                    )
+                                                }),
+                                            ),
+                                        )
+                                    },
+                                )
+                                .when(c.hearted, |d| {
+                                    d.child(icon("heart").size_4().text_color(rgb(0xff0033)))
+                                }),
+                        )
+                        .children(self.comment_editor(Some(&c.id), cx))
+                        .when_some(token.filter(|_| !is_reply), |d, tok| {
+                            let open = replies.is_some();
+                            let cid2 = cid.clone();
+                            d.child(
+                                div()
+                                    .id(SharedString::from(format!("cr-btn-{}", c.id)))
+                                    .flex_row_dir(cx)
+                                    .when(LayoutDirection::global(cx).is_rtl(), |d| d.self_end())
+                                    .when(!LayoutDirection::global(cx).is_rtl(), |d| d.self_start())
+                                    .items_center()
+                                    .gap_2()
+                                    .px_3()
+                                    .py_1p5()
+                                    .rounded_full()
+                                    .text_sm()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(p.link)
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(p.link.opacity(0.15)))
+                                    .active(move |s| s.bg(p.link.opacity(0.25)))
+                                    .child(
+                                        icon(if open { "chevron-up" } else { "chevron-down" })
+                                            .size_4()
+                                            .text_color(p.link),
+                                    )
+                                    .child(reply_count_label(&c.reply_count))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        if this.replies.contains_key(&cid2) {
+                                            this.replies.remove(&cid2);
+                                            cx.notify();
+                                        } else {
+                                            this.load_replies(cid2.clone(), tok.clone(), cx);
+                                        }
+                                    })),
+                            )
+                        }),
+                )
+                .into_any_element();
         if let Some(r) = replies {
             let r: Option<Result<(Vec<Comment>, Option<String>), String>> = match r {
                 Load::Loading => None,
@@ -1282,15 +1461,41 @@ impl WatchPage {
             };
             let mut col = div().flex().flex_col();
             match r {
-                None => col = col.child(thread_branch(spinner(cx).into_any_element(), true, 40., p.border)),
-                Some(Err(e)) => col = col.child(thread_branch(div().text_xs().text_color(p.text2).child(e).into_any_element(), true, 40., p.border)),
+                None => {
+                    col = col.child(thread_branch(
+                        spinner(cx).into_any_element(),
+                        true,
+                        40.,
+                        p.border,
+                        cx,
+                    ))
+                }
+                Some(Err(e)) => {
+                    col = col.child(thread_branch(
+                        div()
+                            .text_xs()
+                            .text_color(p.text2)
+                            .child(e)
+                            .into_any_element(),
+                        true,
+                        40.,
+                        p.border,
+                        cx,
+                    ))
+                }
                 Some(Ok((list, cont))) => {
                     // replies to replies nest under the reply they answer
                     let parents = reply_parents(&list);
                     let roots: Vec<usize> = (0..list.len()).filter(|&i| parents[i].is_none()).collect();
                     for (k, &i) in roots.iter().enumerate() {
                         let last = k + 1 == roots.len() && cont.is_none();
-                        col = col.child(thread_branch(self.reply_subtree(&list, &parents, i, cx), last, 40., p.border));
+                        col = col.child(thread_branch(
+                            self.reply_subtree(&list, &parents, i, cx),
+                            last,
+                            40.,
+                            p.border,
+                            cx,
+                        ));
                     }
                     if let Some(tok) = cont {
                         let cid3 = cid.clone();
@@ -1306,6 +1511,7 @@ impl WatchPage {
                             true,
                             40.,
                             p.border,
+                            cx,
                         ));
                     }
                 }
@@ -1325,7 +1531,16 @@ impl WatchPage {
         };
         let data = match state {
             Load::Loading => return spinner(cx).into_any_element(),
-            Load::Error(e) => return selectable_text("watch-comments-err", tf!("Could not load comments: {0}", e)).py_4().text_sm().text_color(p.text2).into_any_element(),
+            Load::Error(e) => {
+                return selectable_text(
+                    "watch-comments-err",
+                    tf!(selectable: "Could not load comments: {0}", e),
+                )
+                .py_4()
+                .text_sm()
+                .text_color(p.text2)
+                .into_any_element();
+            }
             Load::Ready(c) => c.clone(),
         };
         let sort_new = self.comment_sort_new;
@@ -1333,16 +1548,30 @@ impl WatchPage {
         let (top, new) = (data.sort_top_token.clone(), data.sort_new_token.clone());
         let mut col = div().flex().flex_col().gap_6().pt_6().child(
             div()
-                .flex()
+                .flex_row_dir(cx)
+                .flex_wrap()
                 .items_center()
-                .gap_6()
-                .child(div().text_xl().font_weight(FontWeight::BOLD).text_color(p.text).child({
-                    let n = data.count_text.clone().or(w.comment_count_text.clone()).unwrap_or_default();
-                    if n.to_lowercase().contains("comment") { n } else { tf!("{0} Comments", n).trim().to_string() }
-                }))
+                .gap_x_6()
+                .gap_y_2()
                 .child(
                     div()
-                        .flex()
+                        .text_xl()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(p.text)
+                        .child({
+                            let n = data
+                                .count_text
+                                .clone()
+                                .or(w.comment_count_text.clone())
+                                .unwrap_or_default();
+                            metrics::from_text(MetricKind::Comments, Some(&n))
+                                .unwrap_or_else(|| tf!("{0} Comments", n).trim().to_string())
+                        }),
+                )
+                .child(
+                    div()
+                        .flex_row_dir(cx)
+                        .flex_wrap()
                         .gap_2()
                         .when_some(top, |d, t| {
                             d.child(chip("c-top", translate("Top"), !sort_new && !timed, cx).on_click(cx.listener(move |this, _, _, cx| {
@@ -1761,6 +1990,8 @@ impl WatchPage {
             let active = m.video == video;
             div()
                 .id(label)
+                .role(Role::Button)
+                .aria_label(translate(label))
                 .px_4()
                 .py_1()
                 .rounded_full()
@@ -1773,10 +2004,19 @@ impl WatchPage {
                 .on_click(move |_, _, cx| music::set_video(video, cx))
         };
         let toggle = div()
-            .flex()
+            .flex_row_dir(cx)
             .items_center()
             .gap_3()
-            .child(div().flex().gap_1().p_1().rounded_full().bg(p.chip).child(segment("Song", false)).child(segment("Video", true)))
+            .child(
+                div()
+                    .flex_row_dir(cx)
+                    .gap_1()
+                    .p_1()
+                    .rounded_full()
+                    .bg(p.chip)
+                    .child(segment("Song", false))
+                    .child(segment("Video", true)),
+            )
             // back to the regular watch page with comments and related videos
             .child(pill("music-leave", Some("x"), "Leave music mode", cx).on_click(|_, _, cx| music::set(false, cx)));
         let art = if m.video {
@@ -1835,7 +2075,9 @@ impl WatchPage {
                 list = list.child(
                     div()
                         .id(("music-q", i))
-                        .flex()
+                        .role(Role::Button)
+                        .aria_label(v.title.clone())
+                        .flex_row_dir(cx)
                         .items_center()
                         .gap_3()
                         .px_2()
@@ -1867,7 +2109,13 @@ impl WatchPage {
                                 .child(div().text_sm().font_weight(FontWeight::MEDIUM).text_color(p.text).truncate().child(v.title.clone()))
                                 .child(div().text_sm().text_color(p.text2).truncate().child(v.channel_name.clone())),
                         )
-                        .children(v.duration_text.clone().map(|d| div().flex_none().text_sm().text_color(p.text2).child(d))),
+                        .children(v.duration_text.clone().map(|d| {
+                            div()
+                                .flex_none()
+                                .text_sm()
+                                .text_color(p.text2)
+                                .child(crate::i18n::isolate_ltr(d))
+                        })),
                 );
             }
         } else if let Some(w) = self.info.ready().cloned() {
@@ -1884,7 +2132,7 @@ impl WatchPage {
             .flex_none()
             .child(
                 div()
-                    .flex()
+                    .flex_row_dir(cx)
                     .pb_2()
                     .mb_3()
                     .border_b_1()
@@ -1896,13 +2144,18 @@ impl WatchPage {
                     .flex()
                     .flex_col()
                     .pb_3()
-                    .child(div().text_xs().text_color(p.text2).child(translate("Playing from").to_string()))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(p.text2)
+                            .child(rtl_prose(translate("Playing from"), cx)),
+                    )
                     .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(p.text).truncate().child(source)),
             )
             .child(list);
         div()
             .size_full()
-            .flex()
+            .flex_row_dir(cx)
             .justify_center()
             .gap_12()
             .px_6()
@@ -1924,7 +2177,7 @@ impl WatchPage {
         let thumb_size = size(px(width as f32), px((width * 9 / 16) as f32));
         let mut col = div().flex().flex_col().gap_2().child(
             div()
-                .flex()
+                .flex_row_dir(cx)
                 .items_center()
                 .justify_between()
                 .pb_1()
@@ -1932,7 +2185,7 @@ impl WatchPage {
                 .child(
                     div()
                         .id("autoplay")
-                        .flex()
+                        .flex_row_dir(cx)
                         .items_center()
                         .gap_2()
                         .text_xs()
@@ -1946,7 +2199,7 @@ impl WatchPage {
                                 .rounded_full()
                                 .bg(if autoplay { p.text2 } else { p.hover })
                                 .relative()
-                                .child(div().absolute().top(px(-3.)).left(if autoplay { px(16.) } else { px(-2.) }).size(px(20.)).rounded_full().bg(if autoplay { p.text } else { p.text3 })),
+                                .child(div().absolute().top(px(-3.)).inset_s(if autoplay { px(16.) } else { px(-2.) }, cx).size(px(20.)).rounded_full().bg(if autoplay { p.text } else { p.text3 })),
                         )
                         .on_click(|_, _, cx| {
                             store::update_settings(|s| s.autoplay_next ^= true);
@@ -1959,13 +2212,15 @@ impl WatchPage {
             match it {
                 Item::Video(v) if store::is_filtered(v, &s) => {}
                 Item::Video(v) if v.is_short => shorts.push(v.clone()),
-                Item::Video(v) => col = col.child(compact_row(v, thumb_size, false, None, Vec::new(), cx)),
+                Item::Video(v) => {
+                    col = col.child(compact_row(v, thumb_size, false, None, Vec::new(), cx))
+                }
                 Item::Playlist(pl) => {
                     let id = pl.id.clone();
                     col = col.child(
                         div()
                             .id(SharedString::from(format!("rp-{}", pl.id)))
-                            .flex()
+                            .flex_row_dir(cx)
                             .gap_2()
                             .p_1()
                             .cursor_pointer()
@@ -1986,15 +2241,31 @@ impl WatchPage {
             }
         }
         if !shorts.is_empty() && !s.hide_shorts {
-            col = col.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .py_2()
-                    .child(div().flex().items_center().gap_2().child(icon("zap").text_color(p.accent)).child(div().font_weight(FontWeight::SEMIBOLD).child("Shorts")))
-                    .child(div().flex().gap_2().overflow_hidden().children(shorts.iter().take(3).map(|v| shorts_card(v, px(126.), cx)))),
-            );
+            col =
+                col.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .py_2()
+                        .child(
+                            div()
+                                .flex_row_dir(cx)
+                                .items_center()
+                                .gap_2()
+                                .child(icon("zap").text_color(p.accent))
+                                .child(
+                                    div()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(translate("Shorts")),
+                                ),
+                        )
+                        .child(
+                            div().flex_row_dir(cx).gap_2().overflow_hidden().children(
+                                shorts.iter().take(3).map(|v| shorts_card(v, px(126.), cx)),
+                            ),
+                        ),
+                );
         }
         if self.related_more_loading {
             col = col.child(spinner(cx));
@@ -2109,7 +2380,13 @@ impl Render for WatchPage {
                 let c = self.render_comments(w, cx);
                 div().flex().flex_col().child(i).child(c).into_any_element()
             }
-            (Load::Error(e), _) => selectable_text("watch-err", tf!("Could not load video details: {0}", e)).py_4().text_color(p.text2).into_any_element(),
+            (Load::Error(e), _) => selectable_text(
+                "watch-err",
+                tf!(selectable: "Could not load video details: {0}", e),
+            )
+            .py_4()
+            .text_color(p.text2)
+            .into_any_element(),
             _ => spinner(cx).into_any_element(),
         };
         let chapters_panel = self.render_chapters_panel(cx);
@@ -2142,7 +2419,13 @@ impl Render for WatchPage {
             .when(!theater, |d| d.rounded_xl().overflow_hidden())
             .when(full_height, |d| d.w_full().h_full())
             .when_some(glow, |d, color| {
-                d.shadow(vec![BoxShadow { color, offset: point(px(0.), px(0.)), blur_radius: px(90.), spread_radius: px(12.), inset: false }])
+                d.shadow(vec![BoxShadow {
+                    color,
+                    offset: point(px(0.), px(0.)),
+                    blur_radius: px(90.),
+                    spread_radius: px(12.),
+                    inset: false,
+                }])
             })
             .child(crate::ui::slot::player_slot(cx));
 
@@ -2152,7 +2435,7 @@ impl Render for WatchPage {
                 .child(player_box)
                 .child(
                     div()
-                        .flex()
+                        .flex_row_dir(cx)
                         .flex_none()
                         .gap_6()
                         .px_6()
@@ -2164,7 +2447,7 @@ impl Render for WatchPage {
                 .into_any_element();
         } else {
             div()
-                .flex()
+                .flex_row_dir(cx)
                 .justify_center()
                 .gap_6()
                 .px_6()
@@ -2288,24 +2571,45 @@ pub(crate) fn set_rating(id: &str, r: i8, cx: &mut App) {
 /// One branch of a comment thread: the child hangs off the line that comes down
 /// from the parent's avatar (`avatar` px wide) with a rounded elbow; the line runs
 /// on past every child but the last.
-pub(crate) fn thread_branch(child: AnyElement, last: bool, avatar: f32, line: Hsla) -> AnyElement {
+pub(crate) fn thread_branch(
+    child: AnyElement,
+    last: bool,
+    avatar: f32,
+    line: Hsla,
+    cx: &App,
+) -> AnyElement {
     let x = avatar / 2.0 - 1.0;
     let indent = avatar + 16.0;
     div()
         .relative()
         .pt_3()
-        .pl(px(indent))
-        .when(!last, |d| d.child(div().absolute().left(px(x)).top_0().bottom_0().w(px(2.)).bg(line)))
+        .ps(px(indent), cx)
+        .when(!last, |d| {
+            d.child(
+                div()
+                    .absolute()
+                    .inset_s(px(x), cx)
+                    .top_0()
+                    .bottom_0()
+                    .w(px(2.))
+                    .bg(line),
+            )
+        })
         .child(
             div()
                 .absolute()
-                .left(px(x))
+                .inset_s(px(x), cx)
                 .top_0()
                 .w(px(indent - x - 4.0))
                 .h(px(24.))
-                .border_l_2()
+                .border_s(px(2.), cx)
                 .border_b_2()
-                .rounded_bl(px(12.))
+                .when(LayoutDirection::global(cx).is_rtl(), |d| {
+                    d.rounded_br(px(12.))
+                })
+                .when(!LayoutDirection::global(cx).is_rtl(), |d| {
+                    d.rounded_bl(px(12.))
+                })
                 .border_color(line),
         )
         .child(child)
@@ -2313,6 +2617,11 @@ pub(crate) fn thread_branch(child: AnyElement, last: bool, avatar: f32, line: Hs
 }
 
 pub(crate) fn reply_count_label(count: &str) -> String {
+    if i18n::language() == crate::i18n::AppLanguage::Arabic {
+        if let Some(n) = crate::api::json::parse_count(count) {
+            return metrics::count(MetricKind::Replies, n);
+        }
+    }
     if count == "1" {
         tf!("{0} reply", count)
     } else {
@@ -2377,7 +2686,7 @@ fn channel_menu_items(channel: &ChannelItem, subscribed: bool) -> Vec<crate::ui:
     if !channel.id.is_empty() {
         let open_id = channel.id.clone();
         items.push(crate::ui::app::MenuItem::new("app-window", translate("Open in new tab"), move |window, cx| {
-            open_in_new_tab(Route::Channel(open_id.clone()), false, window, cx);
+            crate::ui::app::open_in_new_tab(Route::Channel(open_id.clone()), false, window, cx);
         }));
     }
     let name = channel.name.clone();

@@ -267,14 +267,14 @@ impl Render for SearchPage {
         }
         let f = self.filter;
         let header = div()
-            .flex()
+            .flex_row_dir(cx)
             .flex_wrap()
             .gap_2()
             .items_center()
             .justify_between()
             .pb_2()
             .child(
-                div().flex().flex_wrap().gap_2().children(
+                div().flex_row_dir(cx).flex_wrap().gap_2().children(
                     [("All", 0u8), ("Videos", 1), ("Channels", 2), ("Playlists", 3), ("Movies", 4)].into_iter().map(|(l, k)| {
                         chip(SharedString::from(format!("t-{l}")), t(l), f.kind == k, cx).on_click(cx.listener(move |this, _, _, cx| {
                             this.filter.kind = k;
@@ -293,7 +293,7 @@ impl Render for SearchPage {
             );
         let filters = self.show_filters.then(|| {
             div()
-                .flex()
+                .flex_row_dir(cx)
                 .flex_wrap()
                 .gap_6()
                 .p_4()
@@ -351,10 +351,22 @@ impl Render for SearchPage {
                             .border_t_1()
                             .border_b_1()
                             .border_color(p.border)
-                            .child(div().flex().items_center().gap_2().child(icon("zap").text_color(p.accent)).child(section_title("Shorts", cx)))
-                            .child(div().flex().gap_4().overflow_hidden().children(
-                                indices.iter().filter_map(|&index| items[index].as_video()).map(|video| shorts_card(video, px(190.), cx)),
-                            ))
+                            .child(
+                                div()
+                                    .flex_row_dir(cx)
+                                    .items_center()
+                                    .gap_2()
+                                    .child(icon("zap").text_color(p.accent))
+                                    .child(section_title(t("Shorts"), cx)),
+                            )
+                            .child(
+                                div().flex_row_dir(cx).gap_4().overflow_hidden().children(
+                                    indices
+                                        .iter()
+                                        .filter_map(|&index| items[index].as_video())
+                                        .map(|video| shorts_card(video, px(190.), cx)),
+                                ),
+                            )
                             .into_any_element(),
                         SearchRow::Empty => empty_state("search-x", "No results found", t("Try different keywords or remove filters"), cx).into_any_element(),
                         SearchRow::More if loading_more => spinner(cx).into_any_element(),

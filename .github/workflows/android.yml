@@ -40,10 +40,11 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
             echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_HAS_SIGNING=true" >> "$GITHUB_ENV"
           fi
 
       - name: Build signed release APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.ANDROID_HAS_SIGNING == 'true'
         working-directory: Android/StreamTube-Android
         env:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -58,13 +59,13 @@ jobs:
           ls -lh "../../dist/"
 
       - name: Verify APK signature
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.ANDROID_HAS_SIGNING == 'true'
         run: |
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
           "$apksigner" verify --verbose dist/StreamTube-Android-*.apk
 
       - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.ANDROID_HAS_SIGNING == 'true'
         with:
           name: streamtube-android
           path: dist/StreamTube-Android-*.apk

@@ -2,19 +2,23 @@
   <img src="assets/logo.png" alt="Stream Tube" width="120">
 </p>
 
-<h1 align="center">Stream Tube</h1>
+<h1 align="center">Stream Tube — Arabic Windows Edition</h1>
 
 <p align="center">
-  A native YouTube client for Windows, Linux, and Android.<br>
+  Native YouTube client based on <a href="https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop">Avaneesh-Inamdar/Stream-Tube-Desktop</a> (<strong>v1.0.6</strong>) with full Arabic translation, right-to-left (RTL) layout mirroring, Windows DirectWrite Arabic shaping, and Arabic CLDR metrics.<br>
   No browser, no ads, no tracking. SponsorBlock, DeArrow and Return YouTube Dislike built in.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-0078D6" alt="Windows, Linux, and Android">
-  <img src="https://img.shields.io/github/v/release/Avaneesh-Inamdar/Stream-Tube-Desktop?include_prereleases&sort=semver&label=release" alt="Latest release">
-  <a href="https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases"><img src="https://img.shields.io/github/downloads/Avaneesh-Inamdar/Stream-Tube-Desktop/total?label=downloads&color=FF0033&cacheSeconds=3600" alt="Total downloads"></a>
+  <img src="https://img.shields.io/github/v/release/ipapplus/Stream-Tube-Desktop?include_prereleases&sort=semver&label=release" alt="Latest release">
+  <a href="https://github.com/ipapplus/Stream-Tube-Desktop/releases"><img src="https://img.shields.io/github/downloads/ipapplus/Stream-Tube-Desktop/total?label=downloads&color=FF0033&cacheSeconds=3600" alt="Total downloads"></a>
   <img src="https://img.shields.io/badge/built%20with-Rust%20%26%20Kotlin-B7410E" alt="Rust and Kotlin">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+</p>
+
+<p align="center">
+  <a href="ARABIC-WINDOWS-EDITION.md"><b>Arabic Windows Edition Guide</b></a> · <a href="UPSTREAM-UPDATE-REPORT.md"><b>1.0.6 Integration &amp; RTL Report</b></a> · <a href="https://github.com/ipapplus/Stream-Tube-Desktop/releases"><b>Releases</b></a>
 </p>
 
 <h3 align="center">📱 Stream Tube for Android is out!</h3>
@@ -133,7 +137,7 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 - Dark, light or follow Windows
 - Seven accent colours used across the app, and the app icon changes colour to match, on the taskbar and on your desktop shortcuts too
 - Interface scaling, density, thumbnail corner style, grid columns, start page, language and region
-- English, Arabic, Azerbaijani, French, German, Japanese, Kazakh, Russian, Spanish (Latin America), Turkish, Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese in *Settings → General → App language*. YouTube has a separate language setting.
+- English, Arabic, Azerbaijani, French, German, Japanese, Kazakh, Polish, Russian, Spanish (Latin America), Turkish, Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese in *Settings → General → App language* (with full RTL layout mirroring and Windows DirectWrite Arabic shaping for Arabic). YouTube has a separate language setting.
 - Smooth page, dialog and menu transitions, and mouse-wheel scrolling that glides instead of jumping
 - Scrollbars you can drag (shown on hover, or always), and pages scroll from the keyboard too: Page Up/Down, Home/End, the arrow keys and Space
 - Optional middle-click autoscroll in Settings → General. Hold the middle button while moving the pointer and release to stop, or middle-click to start and click again to stop.
@@ -168,8 +172,8 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 
 ## Install
 
-Get the latest build from the [Releases page](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases).
-If something doesn't work, please [open an issue](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/issues).
+Get the latest Arabic Edition build from the [ipapplus/Stream-Tube-Desktop Releases page](https://github.com/ipapplus/Stream-Tube-Desktop/releases).
+Upstream project: [Avaneesh-Inamdar/Stream-Tube-Desktop](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop). For details on Arabic RTL changes and 1.0.6 integration, see [ARABIC-WINDOWS-EDITION.md](ARABIC-WINDOWS-EDITION.md) and [UPSTREAM-UPDATE-REPORT.md](UPSTREAM-UPDATE-REPORT.md).
 
 **Android 8.0 or newer**: download `StreamTube-Android-<version>.apk` from the
 [latest Android release](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases/tag/android-v1.2.0)
@@ -244,7 +248,7 @@ and each file has a signed build provenance attestation that ties it to the work
 run that built it. With the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify StreamTube-1.0.6-setup.exe --repo Avaneesh-Inamdar/Stream-Tube-Desktop
+gh attestation verify StreamTube-1.0.6-setup.exe --repo ipapplus/Stream-Tube-Desktop
 ```
 
 Check a download against those before running it. The in-app updater also checks
@@ -291,7 +295,7 @@ You need:
 Then:
 
 ```powershell
-git clone https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop.git
+git clone https://github.com/ipapplus/Stream-Tube-Desktop.git
 cd Stream-Tube-Desktop
 cargo build --release
 ```
@@ -347,15 +351,14 @@ what makes a PR easy to merge, and what won't be accepted.
 
 ## Credits
 
-Stream Tube leans on a lot of other people's work:
+Upstream Stream Tube is developed by [Avaneesh Inamdar](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop) and leans on a lot of other people's work:
 [mpv](https://mpv.io), [yt-dlp](https://github.com/yt-dlp/yt-dlp),
 [SponsorBlock](https://sponsor.ajay.app), [DeArrow](https://dearrow.ajay.app),
 [Return YouTube Dislike](https://returnyoutubedislike.com),
 [GPUI](https://www.gpui.rs), [FFmpeg](https://ffmpeg.org) and the annotation archive saved by
 [Archive Team](https://wiki.archiveteam.org/index.php/YouTube/Annotations).
 
-Thanks also to everyone who has sent fixes and features; each release's notes name
-who did what, and the full list is on the [contributors page](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/graphs/contributors).
+Thanks also to everyone who has sent fixes and features to upstream; the full list is on the [upstream contributors page](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/graphs/contributors).
 
 It's an independent project and isn't affiliated with or endorsed by YouTube or Google.
 

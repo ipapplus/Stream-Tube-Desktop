@@ -1,5 +1,6 @@
 use crate::api::services::SB_CATEGORIES;
 use crate::i18n::{AppLanguage, t, tf};
+use crate::metrics;
 use crate::store::{self, Settings};
 use crate::ui::widgets::*;
 use crate::ui::*;
@@ -193,7 +194,7 @@ impl SettingsPage {
 /// Applies a changed setting to the running app (theme, palette, current playback).
 fn after_change(id: &str, window: &mut Window, cx: &mut App) {
     if id == "app-language" {
-        crate::i18n::apply_component_locale();
+        crate::i18n::apply_component_locale(cx);
         window.set_window_title(&format!("{} - Stream Tube", t("Settings")));
     } else {
         apply_theme(Some(window), cx);
@@ -284,7 +285,7 @@ fn row_text(title: &str, desc: &str, control: impl IntoElement, cx: &App) -> Div
         return div();
     }
     div()
-        .flex()
+        .flex_row_dir(cx)
         .items_center()
         .justify_between()
         // a control too wide to fit beside the text drops below it
@@ -305,7 +306,7 @@ fn row_text(title: &str, desc: &str, control: impl IntoElement, cx: &App) -> Div
                 .min_w(px(240.))
                 .gap_0p5()
                 .child(div().text_sm().font_weight(FontWeight::MEDIUM).text_color(p.text).child(title.to_string()))
-                .when(!desc.is_empty(), |d| d.child(div().text_xs().text_color(p.text2).child(desc.to_string()))),
+                .when(!desc.is_empty(), |d| d.child(description(desc, cx))),
         )
         .child(div().flex_none().child(control))
 }
@@ -332,9 +333,22 @@ fn stacked_row(title: &str, desc: &str, control: impl IntoElement, cx: &App) -> 
                 .flex_col()
                 .gap_0p5()
                 .child(div().text_sm().font_weight(FontWeight::MEDIUM).text_color(p.text).child(title.to_string()))
-                .when(!desc.is_empty(), |d| d.child(div().text_xs().text_color(p.text2).child(desc.to_string()))),
+                .when(!desc.is_empty(), |d| d.child(description(desc, cx))),
         )
         .child(div().w_full().min_w_0().child(control))
+}
+
+fn description(text: &str, cx: &App) -> Div {
+    let p = pal(cx);
+    let label = div().text_xs().text_color(p.text2);
+    if LayoutDirection::global(cx).is_rtl() {
+        label
+            .text_size(rems(0.8125))
+            .line_height(rems(1.25))
+            .child(rtl_prose(text, cx))
+    } else {
+        label.child(text.to_owned())
+    }
 }
 
 fn switch(id: &'static str, on: bool, set: fn(&mut Settings, bool), cx: &App) -> impl IntoElement {
@@ -348,7 +362,15 @@ fn switch(id: &'static str, on: bool, set: fn(&mut Settings, bool), cx: &App) ->
         .rounded_full()
         .cursor_pointer()
         .bg(if on { p.accent } else { p.hover })
-        .child(div().absolute().top(px(3.)).left(if on { px(21.) } else { px(3.) }).size(px(16.)).rounded_full().bg(white()))
+        .child(
+            div()
+                .absolute()
+                .top(px(3.))
+                .inset_s(if on { px(21.) } else { px(3.) }, cx)
+                .size(px(16.))
+                .rounded_full()
+                .bg(white()),
+        )
         .on_click(move |_, window, cx| {
             store::update_settings(|s| set(s, !on));
             after_change(id, window, cx);
@@ -358,7 +380,13 @@ fn switch(id: &'static str, on: bool, set: fn(&mut Settings, bool), cx: &App) ->
 /// Inline segmented control, for settings with a few (3 or fewer) options.
 fn segmented<T: PartialEq + Clone + 'static>(id: &'static str, options: &[(T, &str)], cur: T, set: fn(&mut Settings, T), cx: &App) -> Div {
     let p = pal(cx);
-    let mut d = div().flex().flex_none().p(px(3.)).gap(px(2.)).rounded_lg().bg(p.chip);
+    let mut d = div()
+        .flex_row_dir(cx)
+        .flex_none()
+        .p(px(3.))
+        .gap(px(2.))
+        .rounded_lg()
+        .bg(p.chip);
     for (i, (v, label)) in options.iter().enumerate() {
         let v2 = v.clone();
         let active = *v == cur;
@@ -387,7 +415,7 @@ fn segmented<T: PartialEq + Clone + 'static>(id: &'static str, options: &[(T, &s
 
 fn accent_swatches(cur: u32, cx: &App) -> Div {
     let p = pal(cx);
-    let mut d = div().flex().flex_none().items_center().gap_2();
+    let mut d = div().flex_row_dir(cx).flex_none().items_center().gap_2();
     for (c, name) in [(0xff0033u32, "Red"), (0xf0307e, "Pink"), (0xab47bc, "Purple"), (0x3ea6ff, "Blue"), (0x00bfa5, "Teal"), (0x2ba640, "Green"), (0xffa000, "Amber")] {
         let active = c == cur;
         d = d.child(
@@ -430,13 +458,13 @@ impl SettingsPage {
         let mut label = String::new();
         let items = AppLanguage::OPTIONS.iter().map(|&(language, name)| {
             let selected = language == current;
+            let name = if language == AppLanguage::System { t(name) } else { name };
             if selected {
                 label = name.to_string();
             }
             let credit = match language {
                 AppLanguage::Azerbaijani => "POMI (MrPOMIDOR4EK)",
                 AppLanguage::Russian => "Kushida",
-                AppLanguage::Vietnamese => "byocao",
                 _ => "",
             };
             (name.to_string(), credit.to_string(), selected, language)
@@ -451,7 +479,10 @@ impl SettingsPage {
         let mut el = div().relative().flex_none().w(px(width)).child(
             div()
                 .id(id)
-                .flex()
+                .role(Role::Button)
+                .accessibility_id(id)
+                .aria_label(label.clone())
+                .flex_row_dir(cx)
                 .items_center()
                 .justify_between()
                 .gap_2()
@@ -463,7 +494,7 @@ impl SettingsPage {
                 .bg(p.bg)
                 .cursor_pointer()
                 .hover(move |s| s.bg(p.hover))
-                .child(div().flex_1().min_w_0().truncate().text_sm().text_color(p.text).child(label))
+                .child(div().flex_1().min_w_0().truncate().text_start(cx).text_sm().text_color(p.text).child(label))
                 .child(icon(if open { "chevron-up" } else { "chevron-down" }).size_4().text_color(p.text2))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     let just_closed = this.dd_closed_at.elapsed() < std::time::Duration::from_millis(300);
@@ -495,7 +526,9 @@ impl SettingsPage {
                 list = list.child(
                     div()
                         .id(SharedString::from(format!("{id}-opt{i}")))
-                        .flex()
+                        .role(Role::Button)
+                        .aria_label(name.clone())
+                        .flex_row_dir(cx)
                         .items_center()
                         .gap_3()
                         .px_3()
@@ -506,7 +539,7 @@ impl SettingsPage {
                         .when(active, |d| d.bg(p.hover).font_weight(FontWeight::MEDIUM))
                         .hover(move |s| s.bg(p.hover))
                         .child(div().w_4().child(if active { icon("check").size_4().text_color(p.accent).into_any_element() } else { div().into_any_element() }))
-                        .child(div().flex_1().child(name))
+                        .child(div().flex_1().text_start(cx).child(name))
                         .when(!detail.is_empty(), |d| d.child(div().text_xs().text_color(p.text2).child(detail)))
                         .on_click(cx.listener(move |this, _, window, cx| {
                             let v = v.clone();
@@ -645,7 +678,7 @@ impl SettingsPage {
                 .into_any_element()
         } else if account.is_some() {
             div()
-                .flex()
+                .flex_row_dir(cx)
                 .gap_2()
                 .child(pill("acct-add", Some("user-plus"), "Add account", cx).on_click(|_, window, cx| crate::ui::app::open_sign_in(window, cx)))
                 .child(pill("acct-out", Some("log-out"), "Sign out", cx).on_click(|_, _, cx| crate::ui::app::sign_out(cx)))
@@ -804,7 +837,7 @@ impl SettingsPage {
             .child(row(
                 "Default quality",
                 "Maximum resolution to start videos at. Above 4K, videos are scaled down to 4K",
-                self.choice("q", &[(4320u32, "8K"), (2160, "4K"), (1440, "1440p"), (1080, "1080p"), (720, "720p"), (480, "480p"), (360, "360p")], s.default_quality, |s, v| s.default_quality = v, cx),
+                self.choice("q", &[(4320u32, "8K"), (2160u32, "4K"), (1440, "1440p"), (1080, "1080p"), (720, "720p"), (480, "480p"), (360, "360p")], s.default_quality, |s, v| s.default_quality = v, cx),
                 cx,
             ))
             .child(row(
@@ -993,37 +1026,68 @@ impl SettingsPage {
                 .child(div().text_sm().text_color(p.text2).child(tf!("Couldn't load stats: {0}", e)))
                 .child(pill("sb-retry", Some("refresh-cw"), "Retry", cx).on_click(cx.listener(|this, _, _, cx| this.load_sb_stats(cx))))
                 .into_any_element(),
-            Some(Ok(u)) => {
-                let fmt = crate::api::services::compact_count;
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .py_3()
-                    .child(
+            Some(Ok(u)) => div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .py_3()
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .text_sm()
+                        .text_color(p.text)
+                        .child(icon("shield-check").size_4().text_color(p.accent))
+                        .child(if u.user_name.is_empty() {
+                            t("Your contributions").to_string()
+                        } else {
+                            tf!("{0}, your contributions", u.user_name)
+                        })
+                        .when(u.vip, |d| {
+                            d.child(
+                                div()
+                                    .px_2()
+                                    .rounded_full()
+                                    .bg(p.accent)
+                                    .text_xs()
+                                    .text_color(white())
+                                    .child("VIP"),
+                            )
+                        }),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .gap_3()
+                        .child(stat(
+                            metrics::arabic_quantity_or(u.segments, crate::api::services::compact_count),
+                            "segments submitted",
+                        ))
+                        .child(stat(
+                            metrics::arabic_quantity_or(u.views, crate::api::services::compact_count),
+                            "skips by others",
+                        ))
+                        .child(stat(
+                            crate::api::services::format_saved_minutes(u.minutes_saved),
+                            "of people's time saved",
+                        ))
+                        .child(stat(format!("{:.1}", u.reputation), "reputation")),
+                )
+                .when(u.segments == 0, |d| {
+                    d.child(div().text_xs().text_color(p.text2).child(t(
+                        "No submissions yet for this ID. Segments you submit will count here.",
+                    )))
+                })
+                .when(u.warnings > 0, |d| {
+                    d.child(
                         div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .text_sm()
-                            .text_color(p.text)
-                            .child(icon("shield-check").size_4().text_color(p.accent))
-                            .child(if u.user_name.is_empty() { t("Your contributions").to_string() } else { tf!("{0}, your contributions", u.user_name) })
-                            .when(u.vip, |d| d.child(div().px_2().rounded_full().bg(p.accent).text_xs().text_color(white()).child("VIP"))),
+                            .text_xs()
+                            .text_color(p.text2)
+                            .child(tf!("{0} active warning(s) on this account", u.warnings)),
                     )
-                    .child(
-                        div()
-                            .flex()
-                            .gap_3()
-                            .child(stat(fmt(u.segments), "segments submitted"))
-                            .child(stat(fmt(u.views), "skips by others"))
-                            .child(stat(crate::api::services::format_saved_minutes(u.minutes_saved), "of people's time saved"))
-                            .child(stat(format!("{:.1}", u.reputation), "reputation")),
-                    )
-                    .when(u.segments == 0, |d| d.child(div().text_xs().text_color(p.text2).child(t("No submissions yet for this ID. Segments you submit will count here."))))
-                    .when(u.warnings > 0, |d| d.child(div().text_xs().text_color(p.text2).child(tf!("{0} active warning(s) on this account", u.warnings))))
-                    .into_any_element()
-            }
+                })
+                .into_any_element(),
         };
         card(cx)
             .child(
@@ -1325,14 +1389,20 @@ impl SettingsPage {
             .flex()
             .flex_col()
             .gap_6()
-            .child(div().text_sm().text_color(p.text2).child(tf!("{0} subscriptions, {1} history entries, {2} playlists, stored in {3}", n_subs, n_hist, n_pl, store::data_dir().display())))
+            .child(div().text_sm().text_color(p.text2).child(tf!(
+                "{0} subscriptions, {1} history entries, {2} playlists, stored in {3}",
+                metrics::arabic_quantity_or(n_subs as u64, |n| n.to_string()),
+                metrics::arabic_quantity_or(n_hist as u64, |n| n.to_string()),
+                metrics::arabic_quantity_or(n_pl as u64, |n| n.to_string()),
+                store::data_dir().display()
+            )))
             .child(
                 card(cx)
                     .child(row(
                         "Import",
                         "Takeout, NewPipe, FreeTube, OPML or Stream Tube backup",
                         pill("imp", Some("upload"), "Choose file…", cx).on_click(|_, _, cx| {
-                            let rx = cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt: Some("Import".into()) });
+                            let rx = cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt: Some(t("Import").into()) });
                             cx.spawn(async move |cx| {
                                 if let Ok(Ok(Some(paths))) = rx.await {
                                     for path in paths {
@@ -1343,7 +1413,15 @@ impl SettingsPage {
                                                 Err(e) => toast(cx, tf!("Import failed: {0}", e)),
                                             }
                                             cx.set_global(crate::ui::cards::Watched(store::progress_map()));
-                                            apply_theme(None, cx);
+                                            crate::i18n::apply_component_locale(cx);
+                                            if let Some(window) = crate::ui::pip::main_window(cx) {
+                                                let _ = window.update(cx, |_, window, cx| {
+                                                    apply_theme(Some(window), cx)
+                                                });
+                                            } else {
+                                                apply_theme(None, cx);
+                                            }
+                                            crate::ui::app::refresh_all_pages(cx);
                                         });
                                     }
                                 }
@@ -1386,7 +1464,9 @@ impl SettingsPage {
                 row("Updates", &text, btn, cx)
             })
             .child(row("Check for updates at startup", "", switch("upd-auto", s.check_updates, |s, v| s.check_updates = v, cx), cx))
-            .child(row("Delete downloaded installer after update", "Frees disk space once the update finishes installing", switch("upd-del", s.delete_installer_after_update, |s, v| s.delete_installer_after_update = v, cx), cx))
+            .when(cfg!(windows), |d| {
+                d.child(row("Delete downloaded installer after update", "Frees disk space once the update finishes installing", switch("upd-del", s.delete_installer_after_update, |s, v| s.delete_installer_after_update = v, cx), cx))
+            })
             .child(row("Releases", "Changelog and downloads on GitHub", pill("upd-page", Some("external-link"), "Open", cx).on_click(|_, _, _| {
                 let _ = open::that(crate::updater::RELEASES_PAGE);
             }), cx))
@@ -1438,28 +1518,39 @@ impl Render for SettingsPage {
         let p = pal(cx);
         let query = settings_search_text(self.search.read(cx).value().trim());
         QUERY.with(|q| *q.borrow_mut() = query.clone());
-        let mut nav = div().flex().flex_col().gap_1().w(px(240.)).flex_none().child(
-            div()
-                .flex()
-                .items_center()
-                .gap_2()
-                .mb_3()
-                .px_3()
-                .h_9()
-                .rounded_full()
-                .border_1()
-                .border_color(p.border)
-                .bg(p.bg)
-                .child(icon("search").size_4().text_color(p.text2))
-                .child(div().flex_1().child(Input::new(&self.search).appearance(false).cleanable(true))),
-        );
+        let compact = LayoutDirection::global(cx).is_rtl() && content_width(cx) < px(700.);
+        let mut nav = div().flex().flex_col().gap_1().w(px(240.)).flex_none()
+            .when(compact, |d| d.flex_row_dir(cx).flex_wrap().w_full())
+            .child(
+                div()
+                    .flex_row_dir(cx)
+                    .items_center()
+                    .gap_2()
+                    .mb_3()
+                    .px_3()
+                    .h_9()
+                    .rounded_full()
+                    .border_1()
+                    .border_color(p.border)
+                    .bg(p.bg)
+                    .when(compact, |d| d.w_full())
+                    .child(icon("search").size_4().text_color(p.text2))
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(Input::new(&self.search).appearance(false).cleanable(true)),
+                    ),
+            );
         for (sec, name, ic) in SECTIONS {
             let active = *sec == self.section;
             let sec = *sec;
             nav = nav.child(
                 div()
                     .id(SharedString::from(format!("sec-{name}")))
-                    .flex()
+                    .role(Role::Button)
+                    .accessibility_id(SharedString::from(format!("settings-section-{name}")))
+                    .aria_label(t(name))
+                    .flex_row_dir(cx)
                     .items_center()
                     .gap_3()
                     .px_3()
@@ -1510,9 +1601,26 @@ impl Render for SettingsPage {
             }
             QUERY.with(|q| q.borrow_mut().clear());
             return page_scroll("settings-scroll", &self.scroll).child(
-                div().flex().justify_center().gap_8().px_6().pt_6().pb_24().child(nav).child(
-                    div().flex().flex_col().gap_4().flex_1().max_w(px(860.)).min_w_0().child(section_title(tf!("Results for “{0}”", query), cx).text_2xl()).child(all),
-                ),
+                div()
+                    .flex_row_dir(cx)
+                    .justify_center()
+                    .gap_8()
+                    .px_6()
+                    .pt_6()
+                    .pb_24()
+                    .when(compact, |d| d.flex_col().gap_4())
+                    .child(nav)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap_4()
+                            .flex_1()
+                            .max_w(px(860.))
+                            .min_w_0()
+                            .child(section_title(tf!("Results for “{0}”", query), cx).text_2xl())
+                            .child(all),
+                    ),
             );
         }
         let content = match self.section {
@@ -1531,16 +1639,26 @@ impl Render for SettingsPage {
         };
         let title = SECTIONS.iter().find(|s| s.0 == self.section).map(|s| t(s.1)).unwrap_or("");
         page_scroll("settings-scroll", &self.scroll).child(
-            div().flex().justify_center().gap_8().px_6().pt_6().pb_24().child(nav).child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_4()
-                    .flex_1().max_w(px(860.))
-                    .min_w_0()
-                    .child(section_title(title, cx).text_2xl())
-                    .child(content),
-            ),
+            div()
+                .flex_row_dir(cx)
+                .justify_center()
+                .gap_8()
+                .px_6()
+                .pt_6()
+                .pb_24()
+                .when(compact, |d| d.flex_col().gap_4())
+                .child(nav)
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_4()
+                        .flex_1()
+                        .max_w(px(860.))
+                        .min_w_0()
+                        .child(section_title(title, cx).text_2xl())
+                        .child(content),
+                ),
         )
     }
 }
@@ -1583,16 +1701,7 @@ fn set_smooth_scrolling(s: &mut Settings, on: bool) {
     }
 }
 
-/// Changes the app language. The YouTube and caption languages follow it while
-/// they still match the previous app language, so a separate choice is kept (#122).
 fn set_app_language(s: &mut Settings, language: AppLanguage) {
-    let old = s.app_language.code();
-    if s.language.eq_ignore_ascii_case(old) {
-        s.language = language.code().to_string();
-    }
-    if s.captions_lang.eq_ignore_ascii_case(old) {
-        s.captions_lang = language.code().to_string();
-    }
     s.app_language = language;
 }
 
@@ -1601,15 +1710,17 @@ mod app_language_tests {
     use super::{AppLanguage, Settings, set_app_language};
 
     #[test]
-    fn youtube_and_caption_languages_follow_unless_chosen_separately() {
-        let mut s = Settings::default();
-        set_app_language(&mut s, AppLanguage::Russian);
-        assert_eq!((s.language.as_str(), s.captions_lang.as_str()), ("ru", "ru"));
-
-        // captions set to something else on purpose stay as they are
-        s.captions_lang = "ja".into();
-        set_app_language(&mut s, AppLanguage::German);
-        assert_eq!((s.language.as_str(), s.captions_lang.as_str()), ("de", "ja"));
-        assert_eq!(s.app_language, AppLanguage::German);
+    fn changing_the_app_language_keeps_youtube_and_caption_languages() {
+        let mut s = Settings {
+            app_language: AppLanguage::English,
+            language: "en".into(),
+            captions_lang: "en".into(),
+            ..Settings::default()
+        };
+        for selected in [AppLanguage::Arabic, AppLanguage::English, AppLanguage::System] {
+            set_app_language(&mut s, selected);
+            assert_eq!(s.app_language, selected);
+            assert_eq!((s.language.as_str(), s.captions_lang.as_str()), ("en", "en"));
+        }
     }
 }

@@ -27,6 +27,40 @@ pub struct VideoItem {
     pub is_members_only: bool,
 }
 
+impl VideoItem {
+    pub(crate) fn fill_missing_card_details(&mut self, source: &Self) {
+        if self.title.is_empty() {
+            self.title.clone_from(&source.title);
+        }
+        if self.channel_name.trim().is_empty() {
+            self.channel_name.clone_from(&source.channel_name);
+        }
+        if self.channel_id.is_none() {
+            self.channel_id.clone_from(&source.channel_id);
+        }
+        if self.channel_avatar.is_none() {
+            self.channel_avatar.clone_from(&source.channel_avatar);
+        }
+        if self.views_text.as_deref().is_none_or(|text| text.trim().is_empty()) {
+            self.views_text.clone_from(&source.views_text);
+        }
+        if self.published_text.as_deref().is_none_or(|text| text.trim().is_empty())
+            && self.published_ts.is_none()
+        {
+            self.published_text.clone_from(&source.published_text);
+            self.published_ts = source.published_ts;
+        }
+    }
+
+    pub(crate) fn missing_card_details(&self) -> bool {
+        self.channel_name.trim().is_empty()
+            || self.views_text.as_deref().is_none_or(|text| text.trim().is_empty())
+            || (!self.is_live
+                && self.published_ts.is_none()
+                && self.published_text.as_deref().is_none_or(|text| text.trim().is_empty()))
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct ChannelItem {
     pub id: String,
@@ -102,6 +136,22 @@ pub struct WatchInfo {
     pub live_chat: Option<(String, String)>,
     /// When watching in a playlist context.
     pub playlist: Option<WatchPlaylist>,
+}
+
+impl WatchInfo {
+    pub(crate) fn into_card_details(self) -> VideoItem {
+        VideoItem {
+            id: self.id,
+            title: self.title,
+            channel_name: self.channel.name,
+            channel_id: Some(self.channel.id).filter(|id| !id.is_empty()),
+            channel_avatar: self.channel.avatar,
+            views_text: Some(self.views_text).filter(|text| !text.trim().is_empty()),
+            published_ts: crate::api::json::parse_relative_time(&self.date_text),
+            published_text: Some(self.date_text).filter(|text| !text.trim().is_empty()),
+            ..Default::default()
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

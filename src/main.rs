@@ -15,6 +15,7 @@ mod locale;
 mod media_controls;
 #[cfg(target_os = "linux")]
 mod media_session;
+mod metrics;
 #[cfg(target_os = "linux")]
 mod mpris;
 mod perf;
@@ -135,7 +136,7 @@ fn main() {
         .run(|cx: &mut App| {
             perf::mark("gpui running");
             gpui_kit::init(cx);
-            i18n::apply_component_locale();
+            i18n::apply_component_locale(cx);
             perf::mark("gpui_kit init");
             player::preview::init(cx);
             perf::mark("preview init");

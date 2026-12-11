@@ -1,6 +1,7 @@
 use crate::api::innertube;
-use crate::i18n::{t, tf};
 use crate::api::types::*;
+use crate::i18n::{t, tf};
+use crate::metrics::{self, MetricKind};
 use crate::player::controller::player;
 use crate::store;
 use crate::ui::app::{Route, confirm, navigate, prompt_text};
@@ -134,10 +135,10 @@ impl PlaylistPage {
     fn reload_local(&mut self) {
         if let Source::Local(id) = self.source {
             let pl = store::playlists().into_iter().find(|p| p.id == id);
-            self.title = pl.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| "Playlist".into());
+            self.title = pl.as_ref().map(|p| p.name.clone()).unwrap_or_default();
             self.protected = pl.as_ref().map(|p| p.protected).unwrap_or(false);
             let items = store::playlist_items(id);
-            self.count_text = Some(tf!("{0} videos", items.len()));
+            self.count_text = None;
             self.owner = Some(("You".into(), None));
             self.videos = Load::Ready(items);
         }
@@ -246,11 +247,19 @@ impl PlaylistPage {
                 cx.notify();
                 let watched: Vec<String> = this.videos.ready().map(|v| v.iter().filter(|v| is_watched(&v.id, cx)).map(|v| v.id.clone()).collect()).unwrap_or_default();
                 if watched.is_empty() {
-                    toast(cx, format!("No watched videos in {}", this.title));
+                    toast(cx, tf!("No watched videos in {0}", this.title));
                     return;
                 }
                 let n = watched.len();
-                let body = format!("{n} watched {} will be removed from {}.", if n == 1 { "video" } else { "videos" }, this.title);
+                let body = tf!(
+                    if n == 1 {
+                        "{0} watched video will be removed from {1}."
+                    } else {
+                        "{0} watched videos will be removed from {1}."
+                    },
+                    n,
+                    this.title
+                );
                 let page = cx.entity().downgrade();
                 confirm("Remove watched videos?", &body, "Remove", window, cx, move |_, cx| {
                     let ids = watched.clone();
@@ -263,7 +272,14 @@ impl PlaylistPage {
 
     fn do_remove_watched(&mut self, ids: Vec<String>, cx: &mut Context<Self>) {
         let n = ids.len();
-        let done = format!("Removed {n} watched {}", if n == 1 { "video" } else { "videos" });
+        let done = tf!(
+            if n == 1 {
+                "Removed {0} watched video"
+            } else {
+                "Removed {0} watched videos"
+            },
+            n
+        );
         match &self.source {
             Source::Local(lid) => {
                 for id in &ids {
@@ -390,130 +406,250 @@ impl Render for PlaylistPage {
         let remote_info = self.info.clone();
         let saved = remote_info.as_ref().map(|i| store::is_playlist_saved(&i.id)).unwrap_or(false);
         let owner = self.owner.clone();
-        let header = div()
-            .flex()
-            .flex_col()
-            .flex_none()
-            .gap_4()
-            .w(px(360.))
-            .p_6()
-            .rounded_2xl()
-            .bg(linear_gradient(180., linear_color_stop(p.hover, 0.), linear_color_stop(p.bg, 1.)))
-            .child(
-                div()
-                    .w_full()
-                    .h(px(176.))
-                    .rounded(radius)
-                    .overflow_hidden()
-                    .bg(p.surface)
-                    .when_some(thumb, |d, t| d.child(img(SharedString::from(t)).size_full().rounded(radius).object_fit(ObjectFit::Cover))),
-            )
-            .child(
-                selectable_text(
-                    "pl-title",
-                    if self.protected || (local_id.is_none() && self.info.is_none()) {
-                        t(&self.title).to_string()
-                    } else {
-                        self.title.clone()
-                    },
-                )
-                .text_2xl()
-                .font_weight(FontWeight::BOLD)
-                .text_color(p.text),
-            )
-            .when_some(owner, |d, (name, cid)| {
-                d.child(
+        let rtl = LayoutDirection::global(cx).is_rtl();
+        let stacked = rtl && content_width(cx) < px(740.);
+        let header =
+            div()
+                .flex()
+                .flex_col()
+                .flex_none()
+                .gap_4()
+                .w(px(360.))
+                .when(stacked, |d| d.w_full())
+                .p_6()
+                .rounded_2xl()
+                .bg(linear_gradient(
+                    180.,
+                    linear_color_stop(p.hover, 0.),
+                    linear_color_stop(p.bg, 1.),
+                ))
+                .child(
                     div()
-                        .id("pl-owner")
-                        .text_sm()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.text)
-                        .cursor_pointer()
-                        .child(gpui_kit::base::SelectableText::new("pl-owner-name", if local_id.is_some() { t("You").to_string() } else { name }))
-                        .on_click(move |_, window, cx| {
-                            if has_text_selection(window, cx) {
-                                return;
-                            }
-                            if let Some(c) = cid.clone() {
-                                navigate(Route::Channel(c), window, cx)
-                            }
+                        .w_full()
+                        .h(px(176.))
+                        .rounded(radius)
+                        .overflow_hidden()
+                        .bg(p.surface)
+                        .when_some(thumb, |d, t| {
+                            d.child(
+                                img(SharedString::from(t))
+                                    .size_full()
+                                    .rounded(radius)
+                                    .object_fit(ObjectFit::Cover),
+                            )
                         }),
                 )
-            })
-            .child({
-                let total: u64 = videos.iter().filter_map(|v| v.duration_secs).sum();
-                let count = self.count_text.clone().unwrap_or_else(|| tf!("{0} videos", videos.len()));
-                let dur = if total >= 3600 { tf!("{0} h {1} min", total / 3600, (total % 3600) / 60) } else if total > 0 { tf!("{0} min", total / 60) } else { String::new() };
-                selectable_text("pl-meta", if dur.is_empty() { count } else { format!("{count}, {dur}") }).text_xs().text_color(p.text2)
-            })
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .child(icon_button("pl-dl", "download", cx).bg(p.chip).on_click(cx.listener(|this, _, _, cx| {
-                        let vids = this.videos.ready().cloned().unwrap_or_default();
-                        crate::downloads::start_many(vids, cx);
-                    })))
-                    .child(icon_button("pl-share", "share-2", cx).bg(p.chip).on_click(cx.listener(|this, _, _, cx| {
-                        if let Source::Remote(id) = &this.source {
-                            copy_to_clipboard(format!("https://www.youtube.com/playlist?list={id}"), cx);
-                        }
-                    })))
-                    .when_some(remote_info, |d, info| {
-                        d.child(
-                            icon_button("pl-save", if saved { "bookmark-check" } else { "bookmark-plus" }, cx).bg(p.chip).on_click(move |_, _, cx| {
-                                store::save_playlist(&info, !saved);
-                                toast(cx, if saved { "Removed from library" } else { "Saved to library" });
-                                cx.refresh_windows();
-                            }),
-                        )
-                    })
-                    .when(self.is_watch_later(), |d| {
-                        d.child(pill("pl-rm-watched", Some("list-x"), "Remove watched", cx).on_click(cx.listener(|this, _, window, cx| this.remove_watched(window, cx))))
-                    })
-                    .when_some(local_id.filter(|_| !self.protected), |d, id| {
-                        d.child(icon_button("pl-rename", "pencil", cx).bg(p.chip).on_click(cx.listener(move |_, _, window, cx| {
-                            prompt_text("Rename playlist", "Name", window, cx, move |name, _, cx| {
-                                store::playlist_rename(id, &name);
-                                cx.refresh_windows();
-                            });
-                        })))
-                        .child(icon_button("pl-del", "trash-2", cx).bg(p.chip).on_click(move |_, window, cx| {
-                            confirm("Delete playlist?", "This cannot be undone.", "Delete", window, cx, move |window, cx| {
-                                store::playlist_delete(id);
-                                navigate(Route::Library, window, cx);
-                            });
-                        }))
-                    }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .child(
-                        pill("pl-play", Some("play"), "Play all", cx)
-                            .flex_1()
-                            .justify_center()
-                            .bg(p.chip_active_bg)
-                            .text_color(p.chip_active_fg)
-                            .on_click(cx.listener(|this, _, window, cx| this.play(false, 0, window, cx))),
+                .child(
+                    selectable_text(
+                        "pl-title",
+                        if self.title.is_empty() {
+                            t("Playlist").to_string()
+                        } else if self.protected || (local_id.is_none() && self.info.is_none()) {
+                            t(&self.title).to_string()
+                        } else {
+                            self.title.clone()
+                        },
                     )
-                    .child(pill("pl-shuffle", Some("shuffle"), "Shuffle", cx).flex_1().justify_center().on_click(cx.listener(|this, _, window, cx| this.play(true, 0, window, cx)))),
-            )
-            .when_some(self.description.clone().filter(|d| !d.is_empty()), |d, desc| d.child(div().text_xs().text_color(p.text2).child(desc)));
+                    .text_2xl()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(p.text),
+                )
+                .when_some(owner, |d, (name, cid)| {
+                    d.child(
+                        div()
+                            .id("pl-owner")
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.text)
+                            .cursor_pointer()
+                            .child(gpui_kit::base::SelectableText::new(
+                                "pl-owner-name",
+                                if local_id.is_some() {
+                                    t("You").to_string()
+                                } else {
+                                    name
+                                },
+                            ))
+                            .on_click(move |_, window, cx| {
+                                if has_text_selection(window, cx) {
+                                    return;
+                                }
+                                if let Some(c) = cid.clone() {
+                                    navigate(Route::Channel(c), window, cx)
+                                }
+                            }),
+                    )
+                })
+                .child({
+                    let total: u64 = videos.iter().filter_map(|v| v.duration_secs).sum();
+                    let kind = MetricKind::PlaylistVideos;
+                    let count = metrics::from_text_selectable(kind, self.count_text.as_deref())
+                        .or_else(|| metrics::arabic_count_selectable(kind, videos.len() as u64))
+                        .unwrap_or_else(|| tf!(selectable: "{0} videos", videos.len()));
+                    let dur = if total >= 3600 {
+                        tf!(selectable: "{0} h {1} min", total / 3600, (total % 3600) / 60)
+                    } else if total > 0 {
+                        tf!(selectable: "{0} min", total / 60)
+                    } else {
+                        String::new()
+                    };
+                    let row = if rtl {
+                        div()
+                            .flex_row_dir(cx)
+                            .flex_wrap()
+                            .gap_2()
+                            .child(selectable_text("pl-count", count))
+                            .when(!dur.is_empty(), |d| {
+                                d.child(selectable_text("pl-duration", dur))
+                            })
+                    } else {
+                        selectable_text(
+                            "pl-meta",
+                            if dur.is_empty() {
+                                count
+                            } else {
+                                format!("{count}, {dur}")
+                            },
+                        )
+                    };
+                    row.text_xs().text_color(p.text2)
+                })
+                .child(
+                    div()
+                        .flex_row_dir(cx)
+                        .gap_2()
+                        .when(rtl, |d| d.flex_wrap())
+                        .child(icon_button("pl-dl", "download", cx).bg(p.chip).on_click(
+                            cx.listener(|this, _, _, cx| {
+                                let vids = this.videos.ready().cloned().unwrap_or_default();
+                                crate::downloads::start_many(vids, cx);
+                            }),
+                        ))
+                        .child(icon_button("pl-share", "share-2", cx).bg(p.chip).on_click(
+                            cx.listener(|this, _, _, cx| {
+                                if let Source::Remote(id) = &this.source {
+                                    copy_to_clipboard(
+                                        format!("https://www.youtube.com/playlist?list={id}"),
+                                        cx,
+                                    );
+                                }
+                            }),
+                        ))
+                        .when_some(remote_info, |d, info| {
+                            d.child(
+                                icon_button(
+                                    "pl-save",
+                                    if saved {
+                                        "bookmark-check"
+                                    } else {
+                                        "bookmark-plus"
+                                    },
+                                    cx,
+                                )
+                                .bg(p.chip)
+                                .on_click(move |_, _, cx| {
+                                    store::save_playlist(&info, !saved);
+                                    toast(
+                                        cx,
+                                        t(if saved { "Removed from library" } else { "Saved to library" }),
+                                    );
+                                    cx.refresh_windows();
+                                }),
+                            )
+                        })
+                        .when(self.is_watch_later(), |d| {
+                            d.child(
+                                pill("pl-rm-watched", Some("list-x"), "Remove watched", cx)
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.remove_watched(window, cx)
+                                    })),
+                            )
+                        })
+                        .when_some(local_id.filter(|_| !self.protected), |d, id| {
+                            d.child(icon_button("pl-rename", "pencil", cx).bg(p.chip).on_click(
+                                cx.listener(move |_, _, window, cx| {
+                                    prompt_text(
+                                        "Rename playlist",
+                                        "Name",
+                                        window,
+                                        cx,
+                                        move |name, _, cx| {
+                                            store::playlist_rename(id, &name);
+                                            cx.refresh_windows();
+                                        },
+                                    );
+                                }),
+                            ))
+                            .child(
+                                icon_button("pl-del", "trash-2", cx).bg(p.chip).on_click(
+                                    move |_, window, cx| {
+                                        confirm(
+                                            "Delete playlist?",
+                                            "This cannot be undone.",
+                                            "Delete",
+                                            window,
+                                            cx,
+                                            move |window, cx| {
+                                                store::playlist_delete(id);
+                                                navigate(Route::Library, window, cx);
+                                            },
+                                        );
+                                    },
+                                ),
+                            )
+                        }),
+                )
+                .child(
+                    div()
+                        .flex_row_dir(cx)
+                        .gap_2()
+                        .child(
+                            pill("pl-play", Some("play"), "Play all", cx)
+                                .flex_1()
+                                .justify_center()
+                                .bg(p.chip_active_bg)
+                                .text_color(p.chip_active_fg)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.play(false, 0, window, cx)
+                                })),
+                        )
+                        .child(
+                            pill("pl-shuffle", Some("shuffle"), "Shuffle", cx)
+                                .flex_1()
+                                .justify_center()
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.play(true, 0, window, cx)
+                                })),
+                        ),
+                )
+                .when_some(
+                    self.description.clone().filter(|d| !d.is_empty()),
+                    |d, desc| d.child(div().text_xs().text_color(p.text2).child(desc)),
+                );
 
         let list: AnyElement = match &self.videos {
             Load::Loading => spinner(cx).into_any_element(),
             Load::Error(e) => error_state(e, cx).into_any_element(),
-            Load::Ready(v) if v.is_empty() => empty_state("list-video", "No videos in this playlist yet", "", cx).into_any_element(),
+            Load::Ready(v) if v.is_empty() => {
+                empty_state("list-video", "No videos in this playlist yet", "", cx)
+                    .into_any_element()
+            }
             Load::Ready(_) => {
                 let shown = self.visible(cx);
                 let sort = self.sort;
-                let mut bar = div().flex().items_center().gap_2().pb_3().mb_1().border_b_1().border_color(p.border);
+                let mut bar = div()
+                    .flex_row_dir(cx)
+                    .items_center()
+                    .gap_2()
+                    .pb_3()
+                    .mb_1()
+                    .border_b_1()
+                    .border_color(p.border)
+                    .when(rtl, |d| d.flex_wrap());
                 if let Some(f) = &self.filter {
                     bar = bar.child(
                         div()
-                            .flex()
+                            .flex_row_dir(cx)
                             .items_center()
                             .gap_2()
                             .w(px(260.))
@@ -547,9 +683,14 @@ impl Render for PlaylistPage {
                         let (page, rid) = (cx.entity().downgrade(), v.id.clone());
                         let label = if in_watch_later { "Remove from Watch later" } else { "Remove from playlist" };
                         MenuExtra {
-                            items: vec![crate::ui::app::MenuItem::new("list-x", t(label), move |_, cx| {
-                                let _ = page.update(cx, |this, cx| this.remove_video(rid.clone(), cx));
-                            })],
+                            items: vec![crate::ui::app::MenuItem::new(
+                                "list-x",
+                                t(label),
+                                move |_, cx| {
+                                    let _ = page
+                                        .update(cx, |this, cx| this.remove_video(rid.clone(), cx));
+                                },
+                            )],
                             replaces_watch_later: in_watch_later,
                         }
                     } else {
@@ -605,6 +746,17 @@ impl Render for PlaylistPage {
                 col.into_any_element()
             }
         };
-        page_scroll("pl-scroll", &self.scroll).child(div().flex().items_start().gap_6().px_6().pt_6().pb_24().child(header).child(list))
+        page_scroll("pl-scroll", &self.scroll).child(
+            div()
+                .flex_row_dir(cx)
+                .items_start()
+                .gap_6()
+                .px_6()
+                .pt_6()
+                .pb_24()
+                .when(stacked, |d| d.flex_col().items_stretch())
+                .child(header)
+                .child(list),
+        )
     }
 }

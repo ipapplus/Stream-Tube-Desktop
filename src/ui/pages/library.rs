@@ -168,7 +168,7 @@ impl HistoryPage {
             let id = v.id.clone();
             list = list.child(
                 div()
-                    .flex()
+                    .flex_row_dir(cx)
                     .items_start()
                     .gap_2()
                     .child(div().flex_1().min_w_0().child(video_row(v, px(246.), cx)))
@@ -242,7 +242,7 @@ impl HistoryPage {
             list = list.child(
                 div()
                     .id(SharedString::from(format!("sh-{i}")))
-                    .flex()
+                    .flex_row_dir(cx)
                     .items_center()
                     .gap_3()
                     .px_3()
@@ -290,11 +290,18 @@ impl Render for HistoryPage {
         }
         let width = content_width(cx).min(px(1100.));
         let signed_in = self.account.is_some();
-        let mut tabs = div().flex().gap_2();
+        let mut tabs = div().flex_row_dir(cx).gap_2();
         let tab_defs: Vec<(HistTab, &str)> = if signed_in {
-            vec![(HistTab::Account, "YouTube history"), (HistTab::Device, "On this device"), (HistTab::Searches, "Searches")]
+            vec![
+                (HistTab::Account, "YouTube history"),
+                (HistTab::Device, "On this device"),
+                (HistTab::Searches, "Searches"),
+            ]
         } else {
-            vec![(HistTab::Device, "Watched"), (HistTab::Searches, "Searches")]
+            vec![
+                (HistTab::Device, "Watched"),
+                (HistTab::Searches, "Searches"),
+            ]
         };
         for (t, label) in tab_defs {
             tabs = tabs.child(chip(SharedString::from(format!("ht-{label}")), translate(label), self.tab == t, cx).on_click(cx.listener(move |this, _, _, cx| {
@@ -310,7 +317,7 @@ impl Render for HistoryPage {
         let mut cur_day = String::new();
         for h in &entries {
             let day = chrono::DateTime::from_timestamp(h.watched_at, 0)
-                .map(|d| d.with_timezone(&chrono::Local).format("%A, %B %-d, %Y").to_string())
+                .map(|d| crate::i18n::history_date(d.with_timezone(&chrono::Local).date_naive(), crate::i18n::language()))
                 .unwrap_or_default();
             if day != cur_day {
                 list = list.child(div().pt_4().text_lg().font_weight(FontWeight::BOLD).text_color(p.text).child(day.clone()));
@@ -319,7 +326,7 @@ impl Render for HistoryPage {
             let id = h.video.id.clone();
             list = list.child(
                 div()
-                    .flex()
+                    .flex_row_dir(cx)
                     .items_start()
                     .gap_2()
                     .child(div().flex_1().min_w_0().child(video_row(&h.video, px(246.), cx)))
@@ -344,7 +351,7 @@ impl Render for HistoryPage {
             .gap_4()
             .w(px(320.))
             .flex_none()
-            .child(div().flex().items_center().gap_2().border_b_1().border_color(p.border).pb_1().child(icon("search").size_4().text_color(p.text2)).child(Input::new(&self.filter).appearance(false).cleanable(true)))
+            .child(div().flex_row_dir(cx).items_center().gap_2().border_b_1().border_color(p.border).pb_1().child(icon("search").size_4().text_color(p.text2)).child(Input::new(&self.filter).appearance(false).cleanable(true)))
             .child(
                 pill("h-clear", Some("trash-2"), "Clear all watch history", cx).on_click(|_, window, cx| {
                     confirm("Clear watch history?", "All watch history on this device and resume positions will be deleted.", "Clear", window, cx, |_, cx| {
@@ -376,7 +383,7 @@ impl Render for HistoryPage {
                     .gap_4()
                     .child(section_title(translate("History"), cx).text_3xl())
                     .child(tabs)
-                    .child(div().flex().gap_8().child(list).child(side)),
+                    .child(div().flex_row_dir(cx).gap_8().child(list).child(side)),
             ),
         )
         .into_any_element()
@@ -392,6 +399,31 @@ pub struct LibraryPage {
 impl LibraryPage {
     pub fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut s = Self { scroll: ScrollHandle::new(), yt: None };
+        // Older installations and imported histories can have only part of the
+        // metadata. Look up the cards shown here, one at a time, off the UI thread.
+        let missing = store::history_list("", 6)
+            .into_iter()
+            .filter(|entry| entry.video.missing_card_details())
+            .map(|entry| entry.video.id)
+            .collect::<Vec<_>>();
+        if !missing.is_empty() {
+            cx.spawn(async move |this, cx| {
+                for id in missing {
+                    let changed = blocking(move || {
+                        if crate::incognito::active() {
+                            return false;
+                        }
+                        let Ok(watch) = crate::api::innertube::watch_next(&id, None) else {
+                            return false;
+                        };
+                        store::history_fill_details(&watch.into_card_details())
+                    }).await;
+                    if changed && this.update(cx, |_, cx| cx.notify()).is_err() {
+                        break;
+                    }
+                }
+            }).detach();
+        }
         if crate::api::auth::signed_in() {
             s.yt = Some(Load::Loading);
             cx.spawn(async move |this, cx| {
@@ -490,23 +522,49 @@ impl Render for LibraryPage {
                             .child(
                                 div()
                                     .flex()
+                                    .flex_row_dir(cx)
                                     .items_center()
                                     .justify_between()
                                     .child(section_title(translate("History"), cx))
                                     .child(pill("lib-hist", None, "View all", cx).on_click(|_, window, cx| navigate(Route::History, window, cx))),
                             )
-                            .child(div().flex().gap_4().overflow_hidden().children(history.iter().take(6).map(|v| video_card(v, hw, true, cx)))),
+                            .child(div().flex_row_dir(cx).gap_4().overflow_hidden().children(
+                                history.iter().take(6).map(|v| video_card(v, hw, true, cx)),
+                            )),
                     )
                 })
-                .when_some(self.yt.as_ref().map(|l| match l {
-                    Load::Loading => spinner(cx).into_any_element(),
-                    Load::Error(e) => div().text_sm().text_color(p.text2).child(tf!("Could not load your YouTube playlists: {0}", e)).into_any_element(),
-                    Load::Ready(l) if l.is_empty() => div().text_sm().text_color(p.text2).child(translate("No playlists on your account yet")).into_any_element(),
-                    Load::Ready(l) => grid(l.iter().map(|pl| playlist_card(pl, w, cx)).collect(), width).into_any_element(),
-                }), |d, body| {
-                    d.child(div().flex().flex_col().gap_4().child(section_title(translate("Your YouTube playlists"), cx)).child(body))
-                })
-                .child(div().flex().flex_col().gap_4().child(section_title(translate("On this computer"), cx)).child(grid(cards, width)))
+                .when_some(
+                    self.yt.as_ref().map(|l| match l {
+                        Load::Loading => spinner(cx).into_any_element(),
+                        Load::Error(e) => div()
+                            .text_sm()
+                            .text_color(p.text2)
+                            .child(tf!("Could not load your YouTube playlists: {0}", e))
+                            .into_any_element(),
+                        Load::Ready(l) if l.is_empty() => div()
+                            .text_sm()
+                            .text_color(p.text2)
+                            .child(translate("No playlists on your account yet"))
+                            .into_any_element(),
+                        Load::Ready(l) => {
+                            grid(l.iter().map(|pl| playlist_card(pl, w, cx)).collect(), cx)
+                                .into_any_element()
+                        }
+                    }),
+                    |d, body| {
+                        d.child(
+                            div().flex().flex_col().gap_4().child(section_title(translate("Your YouTube playlists"), cx)).child(body),
+                        )
+                    },
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_4()
+                        .child(section_title(translate("On this computer"), cx))
+                        .child(grid(cards, cx)),
+                )
                 .when(!saved.is_empty(), |d| {
                     d.child(
                         div()
@@ -514,7 +572,10 @@ impl Render for LibraryPage {
                             .flex_col()
                             .gap_4()
                             .child(section_title(translate("Saved playlists"), cx))
-                            .child(grid(saved.iter().map(|pl| playlist_card(pl, w, cx)).collect(), width)),
+                            .child(grid(
+                                saved.iter().map(|pl| playlist_card(pl, w, cx)).collect(),
+                                cx,
+                            )),
                     )
                 }),
         )

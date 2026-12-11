@@ -6,7 +6,7 @@ use parking_lot::{Mutex, RwLock};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -348,10 +348,8 @@ fn settings_file() -> PathBuf {
 /// takes the settings with it, and a field that no longer parses (a type changed
 /// between versions) only resets that one field instead of all of them.
 fn load_settings() -> Settings {
-    let from_file = std::fs::read_to_string(settings_file())
-        .ok()
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .filter(|v| v.is_object());
+    let path = settings_file();
+    let from_file = read_settings_file(&path);
     let raw = from_file.or_else(|| {
         load_setting_json::<serde_json::Value>("settings").map(|v| match v {
             serde_json::Value::String(t) => serde_json::from_str(&t).unwrap_or(serde_json::Value::Null),
@@ -361,8 +359,8 @@ fn load_settings() -> Settings {
     let Some(raw) = raw else { return Settings::default() };
     let s = settings_from_value(raw);
     // the file is the copy that survives; write it the first time
-    if !settings_file().exists() {
-        let _ = write_settings_file(&s);
+    if !path.exists() {
+        let _ = write_settings_file(&path, &s);
     }
     s
 }
@@ -391,11 +389,15 @@ pub(crate) fn settings_from_value(raw: serde_json::Value) -> Settings {
     serde_json::from_value(serde_json::Value::Object(merged)).unwrap_or_default()
 }
 
-fn write_settings_file(s: &Settings) -> Result<()> {
-    let path = settings_file();
+fn read_settings_file(path: &Path) -> Option<serde_json::Value> {
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str::<serde_json::Value>(&text).ok().filter(|value| value.is_object())
+}
+
+fn write_settings_file(path: &Path, s: &Settings) -> Result<()> {
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, serde_json::to_vec_pretty(s)?)?;
-    std::fs::rename(&tmp, &path)?;
+    std::fs::rename(&tmp, path)?;
     Ok(())
 }
 
@@ -445,7 +447,7 @@ pub fn update_settings(f: impl FnOnce(&mut Settings)) {
     let _w = WRITE.lock();
     let mut s = (*settings_snapshot()).clone();
     f(&mut s);
-    let _ = write_settings_file(&s);
+    let _ = write_settings_file(&settings_file(), &s);
     let _ = save_setting_json("settings", &s);
     let mut current = settings_lock().write();
     if current.history_enabled != s.history_enabled {
@@ -881,9 +883,18 @@ pub fn history_add(v: &VideoItem) {
         return;
     }
     let result = (|| -> Result<()> {
-        let j = serde_json::to_string(v)?;
         let mut conn = db().lock();
         let tx = conn.transaction()?;
+        let mut video = v.clone();
+        if video.missing_card_details() || video.title.is_empty() {
+            let previous: Option<String> = tx
+                .query_row("SELECT json FROM history WHERE video_id=?1", [&v.id], |row| row.get(0))
+                .optional()?;
+            if let Some(previous) = previous.and_then(|json| serde_json::from_str(&json).ok()) {
+                video.fill_missing_card_details(&previous);
+            }
+        }
+        let j = serde_json::to_string(&video)?;
         tx.execute(
             "INSERT INTO history(video_id, json, watched_at) VALUES (?1, ?2, ?3)
              ON CONFLICT(video_id) DO UPDATE SET json=excluded.json, watched_at=excluded.watched_at",
@@ -898,20 +909,35 @@ pub fn history_add(v: &VideoItem) {
     }
 }
 
-/// Fills in a history entry saved before its details were known (a Short from
-/// the Shorts feed has no title until its page loads), keeping when it was
-/// watched. Entries that already have a title are left alone.
-pub fn history_fill_details(v: &VideoItem) {
-    if !settings_snapshot().history_enabled || v.title.is_empty() {
-        return;
+/// Fill gaps in an existing history entry without changing its position or playback progress.
+pub fn history_fill_details(v: &VideoItem) -> bool {
+    if crate::incognito::active() || !settings_snapshot().history_enabled {
+        return false;
     }
-    let Ok(j) = serde_json::to_string(v) else { return };
-    let conn = db().lock();
-    if let Err(error) = conn.execute(
-        "UPDATE history SET json=?2 WHERE video_id=?1 AND json_extract(json, '$.title') = ''",
-        params![v.id, j],
-    ) {
-        eprintln!("streamtube: could not update watch history: {error}");
+    let result = (|| -> Result<bool> {
+        let conn = db().lock();
+        let previous: Option<String> = conn
+            .query_row("SELECT json FROM history WHERE video_id=?1", [&v.id], |row| row.get(0))
+            .optional()?;
+        let Some(previous) = previous else { return Ok(false) };
+        let mut video: VideoItem = serde_json::from_str(&previous)?;
+        let original = video.clone();
+        video.fill_missing_card_details(v);
+        if video == original {
+            return Ok(false);
+        }
+        conn.execute(
+            "UPDATE history SET json=?2 WHERE video_id=?1",
+            params![v.id, serde_json::to_string(&video)?],
+        )?;
+        Ok(true)
+    })();
+    match result {
+        Ok(changed) => changed,
+        Err(error) => {
+            eprintln!("streamtube: could not update watch history: {error}");
+            false
+        }
     }
 }
 
@@ -1695,6 +1721,23 @@ pub fn set_rating(video_id: &str, r: i8) {
 #[cfg(test)]
 mod settings_tests {
     use super::*;
+
+    #[test]
+    fn interface_language_survives_reloading_the_settings_file() {
+        let path = data_dir().join("app-language-test.json");
+        for preference in [AppLanguage::Arabic, AppLanguage::English, AppLanguage::System] {
+            let settings = Settings {
+                app_language: preference,
+                language: "ja".into(),
+                ..Settings::default()
+            };
+            write_settings_file(&path, &settings).unwrap();
+            let restored = settings_from_value(read_settings_file(&path).unwrap());
+            assert_eq!(restored.app_language, preference);
+            assert_eq!(restored.language, "ja");
+        }
+        std::fs::remove_file(path).unwrap();
+    }
 
     #[test]
     fn ui_scale_step_snaps_to_grid_and_clamps() {

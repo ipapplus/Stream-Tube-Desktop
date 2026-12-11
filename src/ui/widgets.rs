@@ -463,6 +463,165 @@ pub fn section_title(text: impl Into<SharedString>, cx: &App) -> Div {
     div().text_xl().font_weight(FontWeight::BOLD).text_color(p.text).child(text.into())
 }
 
+/// Plain interface prose: wrap in logical order, then shape each line using the
+/// same text backend as ordinary labels. Selectable user content keeps its
+/// existing document and selection handlers.
+pub fn rtl_prose(text: impl Into<SharedString>, cx: &App) -> AnyElement {
+    let text = text.into();
+    if LayoutDirection::global(cx).is_rtl()
+        && text
+            .chars()
+            .any(|ch| unicode_bidi::bidi_class(ch) == unicode_bidi::BidiClass::AL)
+    {
+        RtlProse(text).into_any_element()
+    } else {
+        text.into_any_element()
+    }
+}
+
+struct RtlProse(SharedString);
+
+impl IntoElement for RtlProse {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+fn logical_breaks(text: &str) -> impl Iterator<Item = usize> + '_ {
+    let mut isolates: usize = 0;
+    text.char_indices()
+        .filter_map(move |(index, ch)| {
+            match ch {
+                '\u{2066}'..='\u{2068}' => isolates += 1,
+                '\u{2069}' => isolates = isolates.saturating_sub(1),
+                ' ' if index > 0 && isolates == 0 => return Some(index),
+                _ => {}
+            }
+            None
+        })
+        .chain([text.len()])
+}
+
+impl RtlProse {
+    fn lines(&self, width: Pixels, style: &TextStyle, window: &Window) -> Vec<ShapedLine> {
+        let font_size = style.font_size.to_pixels(window.rem_size());
+        let shape = |text: &str| {
+            // Continuation lines can start with a neutral or Latin value.
+            // Keep the paragraph's direction in the shaping input, not in data.
+            let text = SharedString::from(format!("\u{200F}{}", text.trim()));
+            let run = style.to_run(text.len());
+            window
+                .text_system()
+                .shape_line(text, font_size, &[run], None)
+        };
+        let mut lines = Vec::new();
+        for paragraph in self.0.split('\n') {
+            let full = shape(paragraph);
+            if full.width <= width {
+                lines.push(full);
+                continue;
+            }
+            let mut start = 0;
+            let mut previous = None;
+            for end in logical_breaks(paragraph) {
+                let mut line = shape(&paragraph[start..end]);
+                if line.width > width
+                    && let Some((previous_end, previous_line)) = previous.take()
+                {
+                    lines.push(previous_line);
+                    start = previous_end;
+                    line = shape(&paragraph[start..end]);
+                }
+                previous = Some((end, line));
+            }
+            lines.extend(previous.map(|(_, line)| line));
+        }
+        lines
+    }
+}
+
+impl Element for RtlProse {
+    type RequestLayoutState = TextStyle;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        _: &mut App,
+    ) -> (LayoutId, TextStyle) {
+        let text = Self(self.0.clone());
+        let style = window.text_style();
+        let measured_style = style.clone();
+        let id =
+            window.request_measured_layout(Style::default(), move |known, available, window, _| {
+                let width = known.width.unwrap_or(match available.width {
+                    AvailableSpace::Definite(width) => width,
+                    _ => px(f32::MAX),
+                });
+                let lines = text.lines(width, &measured_style, window);
+                let text_width = lines
+                    .iter()
+                    .map(|line| line.width)
+                    .max()
+                    .unwrap_or_default();
+                let height = measured_style.line_height_in_pixels(window.rem_size());
+                size(text_width.ceil().min(width), height * lines.len())
+            });
+        (id, style)
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut TextStyle,
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        style: &mut TextStyle,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let height = style.line_height_in_pixels(window.rem_size());
+        let mut origin = bounds.origin;
+        let lines = self.lines(bounds.size.width, style, window);
+        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+            for line in lines {
+                let _ = line.paint(
+                    origin,
+                    height,
+                    TextAlign::Right,
+                    Some(bounds.size.width),
+                    window,
+                    cx,
+                );
+                origin.y += height;
+            }
+        });
+    }
+}
+
 /// Sets up a "load more" trigger: call from render; spawns `f` when near the bottom.
 pub fn maybe_load_more<T: 'static>(
     handle: &impl ScrollbarHandle,
@@ -805,7 +964,7 @@ pub fn comment_body(id: impl Into<SharedString>, c: &crate::api::types::Comment,
 
 #[cfg(test)]
 mod clamp_tests {
-    use super::{DescriptionLink, clamp_text, rich_text_tokens, to_markdown};
+    use super::{DescriptionLink, clamp_text, logical_breaks, rich_text_tokens, to_markdown};
     #[test]
     fn clamps() {
         assert_eq!(clamp_text("short", 5, 400), None);
@@ -818,6 +977,13 @@ b…"));
         assert!(c.chars().count() <= 401 && c.ends_with("word…"));
         // multi-byte text is cut on a char boundary
         assert!(clamp_text(&"é".repeat(500), 5, 400).is_some());
+    }
+
+    #[test]
+    fn rtl_wrapping_does_not_split_isolated_mixed_direction_values() {
+        let text = "نتائج \u{2066}Stream Tube\u{2069} الآن";
+        let breaks: Vec<_> = logical_breaks(text).collect();
+        assert_eq!(breaks, [text.find(' ').unwrap(), text.rfind(' ').unwrap(), text.len()]);
     }
 
     #[test]
@@ -834,6 +1000,63 @@ b…"));
         assert!(md.contains("[1\\:23](st-time:83)"));
         assert!(md.contains(r"[\#Playlist](<https://www.youtube.com/playlist?list=PLExample>)"));
         assert!(!md.contains("PLOutside"));
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod arabic_shaping_tests {
+    use super::*;
+    use gpui_wgpu::CosmicTextSystem;
+
+    #[::core::prelude::v1::test]
+    #[ignore = "set STREAMTUBE_TEST_ARABIC_FONT and STREAMTUBE_TEST_LATIN_FONT to the Noto Sans Arabic and Liberation Sans TTF files"]
+    fn wgpu_keeps_arabic_marks_with_their_base_glyphs() {
+        let system = Arc::new(CosmicTextSystem::new_without_system_fonts("Noto Sans Arabic"));
+        let fonts = ["STREAMTUBE_TEST_ARABIC_FONT", "STREAMTUBE_TEST_LATIN_FONT"]
+            .map(|name| std::fs::read(std::env::var_os(name).expect(name)).unwrap().into());
+        system.add_fonts(fonts.into()).unwrap();
+        let primary = font("Liberation Sans");
+        let font_id = system.font_id(&primary).unwrap();
+        let layout = |text: &str| {
+            system.layout_line(text, px(32.), &[FontRun { len: text.len(), font_id }])
+        };
+
+        let syllable = layout("بِ");
+        let glyphs: Vec<_> = syllable.runs.iter().flat_map(|run| &run.glyphs).collect();
+        assert_eq!(glyphs.len(), 2, "{glyphs:?}");
+        assert_eq!(glyphs[0].index, glyphs[1].index);
+        assert_eq!(glyphs[0].position.y, px(0.));
+        assert!(glyphs[1].position.y > px(1.), "{glyphs:?}");
+
+        let text = "بِسْمِ اللهِ";
+        let phrase = layout(text);
+        let clusters: Vec<_> = phrase.runs.iter().flat_map(|run| &run.glyphs).collect();
+        assert!(clusters.iter().all(|glyph| text.is_char_boundary(glyph.index)));
+        assert_eq!(clusters.last().unwrap().index, 0, "{clusters:?}");
+        assert!(clusters.windows(2).all(|pair| {
+            pair[0].index == pair[1].index || pair[0].index > pair[1].index
+        }), "{clusters:?}");
+        assert!(phrase.width > px(0.));
+
+        let mixed = "12.4 مليون مشاهدة";
+        let metric = layout(mixed);
+        let glyphs: Vec<_> = metric.runs.iter().flat_map(|run| &run.glyphs).collect();
+        let digit_x = |index| glyphs.iter().find(|glyph| glyph.index == index).unwrap().position.x;
+        assert!(digit_x(0) < digit_x(3) && digit_x(3) < metric.width, "{metric:?}");
+
+        let text = format!("{text} {text} {text}");
+        let run = TextRun { len: text.len(), font: primary, ..Default::default() };
+        let text_system = WindowTextSystem::new(Arc::new(TextSystem::new(system)));
+        let wrapped = text_system
+            .shape_text(text.clone().into(), px(32.), &[run], Some(phrase.width + px(12.)), None)
+            .unwrap();
+        let line = &wrapped[0];
+        assert!(!line.wrap_boundaries().is_empty());
+        for boundary in line.wrap_boundaries() {
+            let glyph = &line.runs()[boundary.run_ix].glyphs[boundary.glyph_ix];
+            assert!(text.is_char_boundary(glyph.index));
+            assert_eq!(glyph.position.y, px(0.), "wrap boundary must start at a base glyph");
+        }
     }
 }
 

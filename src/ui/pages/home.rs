@@ -1,6 +1,6 @@
 use crate::api::innertube::{self, EXPLORE};
-use crate::i18n::{t, tf};
 use crate::api::types::*;
+use crate::i18n::{t, tf};
 use crate::store;
 use crate::ui::cards::*;
 use crate::ui::widgets::*;
@@ -139,9 +139,10 @@ fn recently_uploaded() -> anyhow::Result<Vec<Item>> {
         .into_iter()
         .take(120)
         .map(|(ts, mut v)| {
-            // a saved feed keeps the "2 days ago" it was fetched with; say it from
-            // the upload time instead, so the dates match the order
-            v.published_text = Some(crate::api::json::relative_from_ts(ts));
+            // Format from the timestamp when the card renders so a cached feed
+            // also follows language changes and the age doesn't go stale.
+            v.published_ts = Some(ts);
+            v.published_text = None;
             Item::Video(v)
         })
         .collect())
@@ -157,6 +158,7 @@ pub struct HomePage {
     loading_more: bool,
     scroll: ListState,
     chip_scroll: ScrollHandle,
+    chip_direction: Option<LayoutDirection>,
     rows: Arc<Vec<FeedRow>>,
     row_size: (Pixels, Pixels),
     serial: u64,
@@ -226,7 +228,7 @@ fn render_feed_row(row: &FeedRow, items: &[Item], card_width: Pixels, cx: &mut A
     match row {
         FeedRow::Cards { indices, gap } => grid(
             indices.iter().map(|&index| grid_item(&items[index], card_width, true, cx)).collect(),
-            card_width,
+            cx,
         ).flex_nowrap().pb(*gap).into_any_element(),
         FeedRow::Shorts { indices, gap } => {
             let p = pal(cx);
@@ -236,10 +238,22 @@ fn render_feed_row(row: &FeedRow, items: &[Item], card_width: Pixels, cx: &mut A
                 .w_full()
                 .gap_4()
                 .pb(*gap)
-                .child(div().flex().items_center().gap_2().child(icon("zap").text_color(p.accent)).child(section_title("Shorts", cx)))
-                .child(div().flex().gap_4().overflow_hidden().children(
-                    indices.iter().filter_map(|&index| items[index].as_video()).map(|video| shorts_card(video, px(200.), cx)),
-                ))
+                .child(
+                    div()
+                        .flex_row_dir(cx)
+                        .items_center()
+                        .gap_2()
+                        .child(icon("zap").text_color(p.accent))
+                        .child(section_title(t("Shorts"), cx)),
+                )
+                .child(
+                    div().flex_row_dir(cx).gap_4().overflow_hidden().children(
+                        indices
+                            .iter()
+                            .filter_map(|&index| items[index].as_video())
+                            .map(|video| shorts_card(video, px(200.), cx)),
+                    ),
+                )
                 .into_any_element()
         }
         FeedRow::Loading { gap } => div().pb(*gap).child(spinner(cx)).into_any_element(),
@@ -255,6 +269,7 @@ impl HomePage {
             loading_more: false,
             scroll: ListState::new(0, ListAlignment::Top, px(0.)),
             chip_scroll: ScrollHandle::new(),
+            chip_direction: None,
             rows: Arc::default(),
             row_size: (px(0.), px(0.)),
             serial: 0,
@@ -558,9 +573,28 @@ impl Render for HomePage {
             chips.push(div().flex_1().into_any_element());
             chips.push(
                 chip("chip-music-mode", t(if on { "Leave music mode" } else { "Music mode" }), on, cx)
+                .role(Role::Button)
+                .accessibility_id("chip-music-mode")
+                .aria_label(t(if on { "Leave music mode" } else { "Music mode" }))
                     .on_click(move |_, _, cx| crate::ui::music::set(!on, cx))
                     .into_any_element(),
             );
+        }
+        let direction = LayoutDirection::global(cx);
+        let rtl = direction.is_rtl();
+        if rtl {
+            // Keep physical left/right scrolling while presenting the logical first chip on the right.
+            chips.reverse();
+            chips.insert(0, div().flex_1().into_any_element());
+            chips.push(div().flex_none().w_0().into_any_element());
+        }
+        if self.chip_direction != Some(direction) {
+            self.chip_direction = Some(direction);
+            self.chip_scroll.set_offset(point(px(0.), px(0.)));
+            if rtl {
+                self.chip_scroll.scroll_to_item(chips.len() - 1);
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            }
         }
         let message = |content: AnyElement| {
             div().absolute().inset_0().px_6().pt_2().pb_24().child(content).into_any_element()

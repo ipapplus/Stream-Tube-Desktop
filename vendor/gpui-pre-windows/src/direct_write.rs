@@ -515,6 +515,17 @@ impl DirectWriteState {
                 if let Some(ref fallbacks) = font_info.fallbacks {
                     format.SetFontFallback(fallbacks)?;
                 }
+                // Stream Tube patch: resolve neutrals and Latin spans in the
+                // paragraph's own direction, keeping its physical origin at x=0.
+                if !text.is_ascii()
+                    && unicode_bidi::BidiInfo::new(text, None)
+                        .paragraphs
+                        .first()
+                        .is_some_and(|paragraph| paragraph.level.is_rtl())
+                {
+                    format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT)?;
+                    format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
+                }
 
                 let layout = components.factory.CreateTextLayout(
                     text_wide,
@@ -522,10 +533,6 @@ impl DirectWriteState {
                     f32::INFINITY,
                     f32::INFINITY,
                 )?;
-                if first_strong_rtl(text) {
-                    layout.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT)?;
-                    layout.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
-                }
                 let current_text = &text[utf8_offset..(utf8_offset + first_run.len)];
                 utf8_offset += first_run.len;
                 let current_text_utf16_length = current_text.encode_utf16().count() as u32;
@@ -577,6 +584,8 @@ impl DirectWriteState {
             }
 
             let mut placed_runs: Vec<(f32, f32, ShapedRun)> = Vec::new();
+            let mut metrics = DWRITE_TEXT_METRICS::default();
+            text_layout.GetMetrics(&mut metrics)?;
             let mut renderer_context = RendererContext {
                 text_system: self,
                 components,
@@ -616,7 +625,7 @@ impl DirectWriteState {
 
             Ok(LineLayout {
                 font_size,
-                width,
+                width: width.max(px(metrics.widthIncludingTrailingWhitespace)),
                 ascent,
                 descent,
                 runs,
@@ -1378,9 +1387,6 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
         if let Some(text) = text {
             // Tabs have layout advances but no glyph advances. Keep invisible
             // glyphs so LineLayout can map their byte indices to caret positions.
-            let mut glyphs = Vec::new();
-            let mut left_x = f32::INFINITY;
-            let mut right_x = f32::NEG_INFINITY;
             for (offset, &character) in text.iter().enumerate() {
                 if character != u16::from(b'\t') {
                     continue;
@@ -1403,21 +1409,13 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
                 context
                     .index_converter
                     .advance_to_utf16_ix(position as usize);
-                glyphs.push(ShapedGlyph {
+                let glyph = ShapedGlyph {
                     id: GlyphId(u32::from(space)),
-                    // Stream Tube patch: where the layout put it, which differs from the
-                    // running width once a line mixes text directions
                     position: point(px(metrics.left), px(0.0)),
                     index: context.index_converter.utf8_ix,
                     is_emoji: false,
-                });
-                left_x = left_x.min(metrics.left);
-                right_x = right_x.max(metrics.left + metrics.width);
-            }
-            if !glyphs.is_empty() {
-                context
-                    .runs
-                    .push((left_x, right_x, ShapedRun { font_id, glyphs }));
+                };
+                context.runs.push((metrics.left, metrics.left + metrics.width, ShapedRun { font_id, glyphs: vec![glyph] }));
             }
         } else {
             let color_font = unsafe { font_face.IsColorFont().as_bool() };
@@ -1454,23 +1452,11 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
             let cluster_analyzer = ClusterAnalyzer::new(cluster_map, glyph_count);
             let mut utf16_idx = desc.textPosition as usize;
             let mut glyph_idx = 0;
-            // DirectWrite returns right-to-left glyphs in logical order. Keep the
-            // logical character index with each glyph, then reverse the glyphs
-            // before assigning positions in visual (left-to-right) order. Using
-            // `baselineoriginx` for a RTL run puts the whole run to the left of
-            // its layout bounds, which is why Arabic titles were clipped to a
-            // single trailing glyph in card views.
-            struct TempGlyph {
-                id: GlyphId,
-                index: usize,
-                is_emoji: bool,
-                advance: f32,
-                advance_offset: f32,
-                ascender_offset: f32,
-            }
+            // DirectWrite supplies the leading edge of the run in its own
+            // direction. Keep native pen positions for both directions.
             let rtl = glyphrun.bidiLevel % 2 == 1;
-            let mut run_width = 0.0f32;
-            let mut temp_glyphs = Vec::with_capacity(glyph_count);
+            let mut pen_x = baselineoriginx;
+            let mut glyphs = Vec::with_capacity(glyph_count);
             for (cluster_utf16_len, cluster_glyph_count) in cluster_analyzer {
                 context.index_converter.advance_to_utf16_ix(utf16_idx);
                 utf16_idx += cluster_utf16_len;
@@ -1482,51 +1468,41 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
                     let id = GlyphId(*glyph_id as u32);
                     let is_emoji =
                         color_font && is_color_glyph(font_face, id, &context.components.factory);
-                    let this_glyph_idx = glyph_idx + cluster_glyph_idx;
-                    let advance = glyph_advances[this_glyph_idx];
-                    temp_glyphs.push(TempGlyph {
+                    let i = glyph_idx + cluster_glyph_idx;
+                    let advance = glyph_advances[i];
+                    let offset = glyph_offsets[i];
+                    if rtl {
+                        pen_x -= advance;
+                    }
+                    let x = if rtl {
+                        pen_x - offset.advanceOffset
+                    } else {
+                        pen_x + offset.advanceOffset
+                    };
+                    glyphs.push(ShapedGlyph {
                         id,
+                        position: point(px(x), px(-offset.ascenderOffset)),
                         index: context.index_converter.utf8_ix,
                         is_emoji,
-                        advance,
-                        advance_offset: glyph_offsets[this_glyph_idx].advanceOffset,
-                        ascender_offset: glyph_offsets[this_glyph_idx].ascenderOffset,
                     });
-                    run_width += advance;
+                    if !rtl {
+                        pen_x += advance;
+                    }
                 }
                 glyph_idx += cluster_glyph_count;
             }
+            let (run_left, run_right) = if rtl { (pen_x, baselineoriginx) } else { (baselineoriginx, pen_x) };
             if rtl {
-                temp_glyphs.reverse();
+                glyphs.reverse();
+                // Keep base glyphs before their marks in each cluster so GPUI
+                // wraps at the cluster anchor rather than a displaced mark.
+                for cluster in glyphs.chunk_by_mut(|a, b| a.index == b.index) {
+                    cluster.reverse();
+                }
             }
-            // DirectWrite delivers runs in logical order with each run's visual
-            // baseline origin: LTR starts at `baselineoriginx` and advances right,
-            // RTL ends at `baselineoriginx` and spans `[baselineoriginx - width, baselineoriginx]`.
-            let run_start_x = if rtl {
-                baselineoriginx - run_width
-            } else {
-                baselineoriginx
-            };
-            let mut x = run_start_x;
-            let glyphs = temp_glyphs
-                .into_iter()
-                .map(|glyph| {
-                    // An RTL advance offset is measured in the opposite direction
-                    // before the visual-order reversal.
-                    let offset = if rtl { -glyph.advance_offset } else { glyph.advance_offset };
-                    let shaped = ShapedGlyph {
-                        id: glyph.id,
-                        position: point(px(x + offset), px(-glyph.ascender_offset)),
-                        index: glyph.index,
-                        is_emoji: glyph.is_emoji,
-                    };
-                    x += glyph.advance;
-                    shaped
-                })
-                .collect();
-            context
-                .runs
-                .push((run_start_x, run_start_x + run_width, ShapedRun { font_id, glyphs }));
+            if !glyphs.is_empty() {
+                context.runs.push((run_left, run_right, ShapedRun { font_id, glyphs }));
+            }
         }
         Ok(())
     }
@@ -1878,21 +1854,6 @@ fn is_line_separator(character: char) -> bool {
     matches!(character, '\u{2028}' | '\u{2029}')
 }
 
-fn first_strong_rtl(text: &str) -> bool {
-    for c in text.chars() {
-        if matches!(
-            c,
-            '\u{0590}'..='\u{08FF}' | '\u{FB1D}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}'
-        ) {
-            return true;
-        }
-        if c.is_alphabetic() {
-            return false;
-        }
-    }
-    false
-}
-
 #[cfg(test)]
 mod tests {
     use super::DirectWriteTextSystem;
@@ -1963,6 +1924,30 @@ mod tests {
                 && x_of(&g, qabl_ix) > x_of(&g, saat_ix),
             "{g:?}"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn mixed_arabic_paragraph_keeps_brand_and_date_in_reading_order() -> Result<()> {
+        let system = DirectWriteTextSystem::new()?;
+        let font = Font {
+            family: "Segoe UI".into(),
+            ..Default::default()
+        };
+        let font_id = system.font_id(&font)?;
+        let text = "مشاهدة \\u{2066}YouTube: \\u{2066}14/08/2026\\u{2069}\\u{2069}";
+        let runs = [gpui::FontRun { len: text.len(), font_id }];
+        let layout = system.layout_line(text, px(16.0), &runs);
+        let glyphs: Vec<_> = layout.runs.iter().flat_map(|run| &run.glyphs).collect();
+        let x = |index| {
+            glyphs.iter().find(|glyph| glyph.index == index).unwrap().position.x
+        };
+        let brand = text.find("YouTube").unwrap();
+        let date = text.find("14/08/2026").unwrap();
+        assert!(x(brand) < x(brand + 6) && x(brand + 6) < x(date), "{glyphs:?}");
+        assert!(x(date) < x(date + 3) && x(date + 3) < x(date + 9), "{glyphs:?}");
+        assert!(x(date + 9) < x(0) && x(0) < layout.width, "{glyphs:?}");
+        assert!(glyphs.iter().all(|glyph| text.is_char_boundary(glyph.index)));
         Ok(())
     }
 

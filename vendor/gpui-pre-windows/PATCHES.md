@@ -5,14 +5,17 @@ Copy of [gpui-pre-windows 0.3.12](https://crates.io/crates/gpui-pre-windows)
 right-to-left text (Arabic, Hebrew, ...) needs visual glyph ordering.
 
 - `DrawGlyphRun`: DirectWrite returns a right-to-left run (odd `bidiLevel`) in
-  logical order. The patch reverses it before assigning its left-to-right visual
-  positions. This keeps Arabic and Hebrew inside their layout bounds instead of
-  placing the full run offscreen to the left.
+  logical order. Using `unicode-bidi` on the `IDWriteTextFormat`, paragraph reading
+  direction and trailing alignment are detected before layout, `GetMetrics` includes
+  trailing whitespace in `LineLayout::width`, and native DirectWrite pen positions
+  are preserved while keeping base glyphs before attached marks per RTL cluster so
+  GPUI wraps at cluster anchors.
 - Tabs are placed where the layout's hit test puts them.
 - `StringIndexConverter::advance_to_utf16_ix` can move backwards.
-- Tests: `rtl_runs_are_laid_out_right_to_left` is new; the caret checks in
-  `tabs_preserve_native_advances_and_cursor` skip right-to-left strings, since they
-  assumed the old left-to-right layout.
+- Tests: `rtl_runs_are_laid_out_right_to_left` and
+  `mixed_arabic_paragraph_keeps_brand_and_date_in_reading_order` are present; the
+  caret checks in `tabs_preserve_native_advances_and_cursor` skip right-to-left
+  strings, since they assumed the old left-to-right layout.
 
 The Windows event handler also translates native touchscreen pans into pixel scroll events. It keeps the pan attached to the control where the gesture started.
 

@@ -7,14 +7,71 @@ pub mod music;
 pub mod pages;
 pub mod pip;
 pub mod slot;
-pub mod transcript_menu;
 #[cfg(target_os = "linux")]
 mod topbar_drag;
+pub mod transcript_menu;
 pub mod widgets;
 
-use gpui_kit::*;
+pub use gpui_kit::base::{LayoutDirection, LogicalStyledExt};
 pub use gpui_kit::prelude::*;
+use gpui_kit::*;
 use std::sync::Arc;
+
+/// Arrow that points back in the current direction.
+pub fn back_nav_icon(direction: LayoutDirection) -> &'static str {
+    if direction.is_rtl() {
+        "arrow-right"
+    } else {
+        "arrow-left"
+    }
+}
+
+/// Chevron that points forward in the current direction.
+pub fn forward_nav_chevron(direction: LayoutDirection) -> &'static str {
+    if direction.is_rtl() {
+        "chevron-left"
+    } else {
+        "chevron-right"
+    }
+}
+
+/// Chevron that points toward the previous level in the current direction.
+pub fn menu_back_chevron(direction: LayoutDirection) -> &'static str {
+    if direction.is_rtl() {
+        "chevron-right"
+    } else {
+        "chevron-left"
+    }
+}
+
+/// Chevron that points toward a submenu in the current direction.
+pub fn menu_forward_chevron(direction: LayoutDirection) -> &'static str {
+    if direction.is_rtl() {
+        "chevron-left"
+    } else {
+        "chevron-right"
+    }
+}
+
+#[cfg(test)]
+mod direction_tests {
+    use super::{
+        LayoutDirection, back_nav_icon, forward_nav_chevron, menu_back_chevron,
+        menu_forward_chevron,
+    };
+
+    #[test]
+    fn direction_icons_follow_the_interface_direction() {
+        assert_eq!(back_nav_icon(LayoutDirection::Ltr), "arrow-left");
+        assert_eq!(back_nav_icon(LayoutDirection::Rtl), "arrow-right");
+        assert_eq!(forward_nav_chevron(LayoutDirection::Ltr), "chevron-right");
+        assert_eq!(forward_nav_chevron(LayoutDirection::Rtl), "chevron-left");
+        assert_eq!(menu_back_chevron(LayoutDirection::Ltr), "chevron-left");
+        assert_eq!(menu_back_chevron(LayoutDirection::Rtl), "chevron-right");
+        assert_eq!(menu_forward_chevron(LayoutDirection::Ltr), "chevron-right");
+        assert_eq!(menu_forward_chevron(LayoutDirection::Rtl), "chevron-left");
+    }
+}
 
 // ───────────────────────── palette ─────────────────────────
 
@@ -272,7 +329,7 @@ pub fn pill(id: impl Into<ElementId>, icon_name: Option<&str>, label: impl Into<
     let label = if translated != label.as_ref() { SharedString::from(translated.to_owned()) } else { label };
     div()
         .id(id.into())
-        .flex()
+        .flex_row_dir(cx)
         .flex_none()
         .items_center()
         .gap_2()

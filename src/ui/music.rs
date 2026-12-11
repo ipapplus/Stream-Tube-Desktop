@@ -8,7 +8,7 @@ use crate::player::controller::{Player, PlayerHandle, player};
 use crate::player::view::{chapter_spans, hovered_sb_categories, sb_segment_bg, visible_sb_spans};
 use crate::store;
 use crate::ui::app::{Route, navigate};
-use crate::ui::{icon, pal, toast_with_actions};
+use crate::ui::{LogicalStyledExt, icon, pal, toast_with_actions};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use std::cell::Cell;
@@ -341,10 +341,20 @@ impl MusicBar {
     }
 }
 
-fn button(id: &'static str, name: &'static str, size: Pixels, color: Hsla, cx: &App) -> Stateful<Div> {
+fn button(
+    id: &'static str,
+    name: &'static str,
+    label: &'static str,
+    size: Pixels,
+    color: Hsla,
+    cx: &App,
+) -> Stateful<Div> {
     let p = pal(cx);
     div()
         .id(id)
+        .role(Role::Button)
+        .accessibility_id(id)
+        .aria_label(translate(label))
         .flex()
         .flex_none()
         .items_center()
@@ -434,6 +444,9 @@ impl Render for MusicBar {
         let track = self.track.clone();
         let progress = div()
             .id("music-progress")
+            .role(Role::Slider)
+            .accessibility_id("music-progress")
+            .aria_label(translate("Seek"))
             .absolute()
             .top(px(-7.))
             .left_0()
@@ -534,13 +547,40 @@ impl Render for MusicBar {
             .items_center()
             .gap_1()
             .flex_none()
-            .child(button("music-prev", "skip-back", px(20.), p.text, cx).on_click(|_, window, cx| crate::ui::app::play_previous(window, cx)))
-            .child(button("music-play", if shown.paused { "play" } else { "pause" }, px(28.), p.text, cx).on_click(|_, _, cx| {
-                player(cx).update(cx, |p, cx| p.toggle_pause_with_feedback(cx))
-            }))
             .child(
-                button("music-next", "skip-forward", px(20.), if shown.can_next { p.text } else { p.text3 }, cx)
-                    .on_click(|_, window, cx| crate::ui::app::play_next(window, cx)),
+                button(
+                    "music-prev",
+                    "skip-back",
+                    "Previous video",
+                    px(20.),
+                    p.text,
+                    cx,
+                )
+                .on_click(|_, window, cx| crate::ui::app::play_previous(window, cx)),
+            )
+            .child(
+                button(
+                    "music-play",
+                    if shown.paused { "play" } else { "pause" },
+                    if shown.paused { "Play" } else { "Pause" },
+                    px(28.),
+                    p.text,
+                    cx,
+                )
+                .on_click(|_, _, cx| {
+                    player(cx).update(cx, |p, cx| p.toggle_pause_with_feedback(cx))
+                }),
+            )
+            .child(
+                button(
+                    "music-next",
+                    "skip-forward",
+                    "Next video",
+                    px(20.),
+                    if shown.can_next { p.text } else { p.text3 },
+                    cx,
+                )
+                .on_click(|_, window, cx| crate::ui::app::play_next(window, cx)),
             )
             .child(div().pl_2().text_xs().text_color(p.text2).child(format!("{} / {}", clock(shown_time), clock(duration))));
 
@@ -552,7 +592,10 @@ impl Render for MusicBar {
             .is_some_and(|a| matches!(a.read(cx).route, Route::Watch { .. }));
         let info = div()
             .id("music-now")
-            .flex()
+            .role(Role::Button)
+            .accessibility_id("music-now")
+            .aria_label(translate("Now playing"))
+            .flex_row_dir(cx)
             .min_w_0()
             .items_center()
             .gap_3()
@@ -573,7 +616,7 @@ impl Render for MusicBar {
             );
         // like / dislike, as on the watch page: kept here and sent to the signed-in account
         let rating = crate::store::rating(&id);
-        let rate = |button_id: &'static str, name: &'static str, value: i8| {
+        let rate = |button_id: &'static str, name: &'static str, label: &'static str, value: i8| {
             let id = id.clone();
             // solid when it's the rating, like the watch page and youtube.com
             let name = match (name, rating == value) {
@@ -581,20 +624,34 @@ impl Render for MusicBar {
                 ("thumbs-down", true) => "thumbs-down-fill",
                 (name, _) => name,
             };
-            button(button_id, name, px(20.), if rating == value { p.text } else { p.text2 }, cx).on_click(cx.listener(move |_, _, _, cx| {
+            button(
+                button_id,
+                name,
+                label,
+                px(20.),
+                if rating == value { p.text } else { p.text2 },
+                cx,
+            )
+            .on_click(cx.listener(move |_, _, _, cx| {
                 crate::ui::pages::watch::set_rating(&id, if rating == value { 0 } else { value }, cx);
                 cx.notify();
             }))
         };
         let now_playing = div()
-            .flex()
+            .flex_row_dir(cx)
             .flex_1()
             .min_w_0()
             .items_center()
             .justify_center()
             .gap_2()
             .child(info)
-            .child(div().flex().flex_none().child(rate("music-like", "thumbs-up", 1)).child(rate("music-dislike", "thumbs-down", -1)));
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .child(rate("music-like", "thumbs-up", "Like", 1))
+                    .child(rate("music-dislike", "thumbs-down", "Dislike", -1)),
+            );
 
         let vol_icon = if shown.muted || shown.volume == 0 {
             "volume-x"
@@ -638,37 +695,90 @@ impl Render for MusicBar {
             .items_center()
             .gap_1()
             .flex_none()
-            .child(button("music-loop", if shown.looping { "repeat-1" } else { "repeat" }, px(18.), if shown.looping { p.accent } else { p.text2 }, cx).on_click(|_, _, cx| {
-                player(cx).update(cx, |p, cx| {
-                    let l = !p.loop_video;
-                    p.set_loop(l);
-                    cx.notify();
-                })
-            }))
-            .child(button("music-shuffle", "shuffle", px(18.), p.text2, cx).on_click(|_, _, cx| {
-                player(cx).update(cx, |p, cx| {
-                    if p.queue.len() > 1 {
-                        p.shuffle_queue(cx);
-                    }
-                })
-            }))
-            .child(button("music-mute", vol_icon, px(18.), p.text2, cx).on_click(|_, _, cx| {
-                player(cx).update(cx, |p, cx| {
-                    p.toggle_mute();
-                    cx.notify();
-                })
-            }))
+            .child(
+                button(
+                    "music-loop",
+                    if shown.looping { "repeat-1" } else { "repeat" },
+                    if shown.looping {
+                        "Loop: on"
+                    } else {
+                        "Loop: off"
+                    },
+                    px(18.),
+                    if shown.looping { p.accent } else { p.text2 },
+                    cx,
+                )
+                .on_click(|_, _, cx| {
+                    player(cx).update(cx, |p, cx| {
+                        let l = !p.loop_video;
+                        p.set_loop(l);
+                        cx.notify();
+                    })
+                }),
+            )
+            .child(
+                button("music-shuffle", "shuffle", "Shuffle", px(18.), p.text2, cx).on_click(
+                    |_, _, cx| {
+                        player(cx).update(cx, |p, cx| {
+                            if p.queue.len() > 1 {
+                                p.shuffle_queue(cx);
+                            }
+                        })
+                    },
+                ),
+            )
+            .child(
+                button(
+                    "music-mute",
+                    vol_icon,
+                    if shown.muted { "Unmute" } else { "Mute" },
+                    px(18.),
+                    p.text2,
+                    cx,
+                )
+                .on_click(|_, _, cx| {
+                    player(cx).update(cx, |p, cx| {
+                        p.toggle_mute();
+                        cx.notify();
+                    })
+                }),
+            )
             .child(vol_slider)
             // opens "Now playing", or goes back from it
-            .child(button("music-expand", if on_watch { "chevron-down" } else { "chevron-up" }, px(20.), p.text, cx).on_click(move |_, window, cx| {
-                if on_watch {
-                    crate::ui::app::go_back(window, cx);
-                } else {
-                    let playlist = state(cx).playlist;
-                    navigate(Route::Watch { id: expand_id.clone(), playlist, start: None }, window, cx);
-                }
-            }))
-            .child(button("music-exit", "x", px(16.), p.text3, cx).on_click(|_, _, cx| set(false, cx)));
+            .child(
+                button(
+                    "music-expand",
+                    if on_watch {
+                        "chevron-down"
+                    } else {
+                        "chevron-up"
+                    },
+                    if on_watch { "Back" } else { "Now playing" },
+                    px(20.),
+                    p.text,
+                    cx,
+                )
+                .on_click(move |_, window, cx| {
+                    if on_watch {
+                        crate::ui::app::go_back(window, cx);
+                    } else {
+                        let playlist = state(cx).playlist;
+                        navigate(
+                            Route::Watch {
+                                id: expand_id.clone(),
+                                playlist,
+                                start: None,
+                            },
+                            window,
+                            cx,
+                        );
+                    }
+                }),
+            )
+            .child(
+                button("music-exit", "x", "Leave music mode", px(16.), p.text3, cx)
+                    .on_click(|_, _, cx| set(false, cx)),
+            );
 
         let drag_capture = self.drag_seek.is_some().then(|| {
             let entity = cx.entity().downgrade();
@@ -718,7 +828,7 @@ impl Render for MusicBar {
             .w_full()
             .h(px(BAR_HEIGHT))
             .px_4()
-            .flex()
+            .flex_row_dir(cx)
             .items_center()
             .gap_4()
             .bg(p.surface)

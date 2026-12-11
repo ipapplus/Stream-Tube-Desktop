@@ -1,6 +1,7 @@
 use crate::api::innertube;
-use crate::i18n::{t, tf};
 use crate::api::types::*;
+use crate::i18n::{t, tf};
+use crate::metrics::{self, MetricKind};
 use crate::store;
 use crate::ui::app::{MenuItem, open_menu};
 use crate::ui::cards::*;
@@ -21,6 +22,7 @@ pub struct ChannelPage {
     search: Entity<InputState>,
     searching: Option<String>,
     serial: u64,
+    requested_details: std::collections::HashSet<String>,
     /// the channel description is shown in full
     about_open: bool,
     _sub: Subscription,
@@ -59,6 +61,7 @@ impl ChannelPage {
             search,
             searching: None,
             serial: 0,
+            requested_details: Default::default(),
             about_open: false,
             _sub: sub,
         };
@@ -89,6 +92,7 @@ impl ChannelPage {
                             store::subscribe(&cp.info.id, &cp.info.name, cp.info.avatar.as_deref());
                         }
                         this.data = Load::Ready(ChannelPage0 { info: cp.info, banner: cp.banner, tabs });
+                        this.load_card_details(cx);
                     }
                     Err(e) => this.data = Load::Error(e.to_string()),
                 }
@@ -120,6 +124,7 @@ impl ChannelPage {
                         this.tab_items = Load::Ready(cp.page.items);
                         this.continuation = cp.page.continuation;
                         this.sort_chips = cp.sort_chips;
+                        this.load_card_details(cx);
                     }
                     Err(e) => this.tab_items = Load::Error(e.to_string()),
                 }
@@ -164,6 +169,7 @@ impl ChannelPage {
                         }
                         this.tab_items = Load::Ready(p.items);
                         this.continuation = p.continuation;
+                        this.load_card_details(cx);
                     }
                     Err(e) => this.tab_items = Load::Error(e.to_string()),
                 }
@@ -199,6 +205,41 @@ impl ChannelPage {
         })
         .detach();
         cx.notify();
+    }
+
+    fn load_card_details(&mut self, cx: &mut Context<Self>) {
+        let Some(items) = self.tab_items.ready() else { return };
+        // Only supplement the first visible cards, and never request the same
+        // video twice during a channel visit. The grid is usable immediately.
+        let ids = items.iter().take(12).filter_map(Item::as_video)
+            .filter(|video| !video.is_upcoming && video.missing_card_details())
+            .filter(|video| self.requested_details.insert(video.id.clone()))
+            .map(|video| video.id.clone())
+            .collect::<Vec<_>>();
+        if ids.is_empty() {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            for id in ids {
+                let details = blocking(move || innertube::watch_next(&id, None).ok()
+                    .map(WatchInfo::into_card_details)).await;
+                if let Some(details) = details {
+                    if this.update(cx, |this, cx| {
+                        if let Some(video) = this.tab_items.ready_mut().into_iter().flatten().find_map(|item| {
+                            match item {
+                                Item::Video(video) if video.id == details.id => Some(video),
+                                _ => None,
+                            }
+                        }) {
+                            video.fill_missing_card_details(&details);
+                            cx.notify();
+                        }
+                    }).is_err() {
+                        break;
+                    }
+                }
+            }
+        }).detach();
     }
 
     fn load_more(&mut self, cx: &mut Context<Self>) {
@@ -245,8 +286,16 @@ impl Render for ChannelPage {
         maybe_load_more(&self.scroll, &mut self.loading_more, has_more, cx, |this, cx| this.load_more(cx));
         let width = content_width(cx).min(px(1284.));
         let d = match &self.data {
-            Load::Loading => return page_scroll("ch-scroll", &self.scroll).child(spinner(cx)).into_any_element(),
-            Load::Error(e) => return page_scroll("ch-scroll", &self.scroll).child(error_state(e, cx)).into_any_element(),
+            Load::Loading => {
+                return page_scroll("ch-scroll", &self.scroll)
+                    .child(spinner(cx))
+                    .into_any_element();
+            }
+            Load::Error(e) => {
+                return page_scroll("ch-scroll", &self.scroll)
+                    .child(error_state(e, cx))
+                    .into_any_element();
+            }
             Load::Ready(d) => d.clone(),
         };
         let s = store::settings_snapshot();
@@ -262,7 +311,7 @@ impl Render for ChannelPage {
             })
             .child(
                 div()
-                    .flex()
+                    .flex_row_dir(cx)
                     .items_center()
                     .gap_6()
                     .py_2()
@@ -277,7 +326,13 @@ impl Render for ChannelPage {
                             .child(
                                 selectable_text(
                                     SharedString::from(format!("ch-meta-{}", d.info.id)),
-                                    [d.info.handle.clone(), d.info.subscribers_text.clone().filter(|_| !store::settings_snapshot().hide_subscriber_counts), d.info.video_count_text.clone()]
+                                    [
+                                        d.info.handle.clone(),
+                                        d.info.subscribers_text.as_deref()
+                                            .filter(|_| !store::settings_snapshot().hide_subscriber_counts)
+                                            .and_then(|s| metrics::from_text_selectable(MetricKind::Subscribers, Some(s))),
+                                        metrics::from_text_selectable(MetricKind::Videos, d.info.video_count_text.as_deref()),
+                                    ]
                                         .into_iter()
                                         .flatten()
                                         .collect::<Vec<_>>()
@@ -341,7 +396,15 @@ impl Render for ChannelPage {
                             ),
                     ),
             );
-        let mut tabs = div().flex().items_center().gap_6().border_b_1().border_color(p.border);
+        let mut tabs = div()
+            .flex_row_dir(cx)
+            .items_center()
+            .gap_6()
+            .border_b_1()
+            .border_color(p.border)
+            .when(LayoutDirection::global(cx).is_rtl(), |d| {
+                d.flex_wrap().gap_y_2()
+            });
         for (i, t) in d.tabs.iter().enumerate() {
             let active = i == self.tab && self.searching.is_none();
             tabs = tabs.child(
@@ -360,7 +423,7 @@ impl Render for ChannelPage {
         }
         tabs = tabs.child(
             div()
-                .flex()
+                .flex_row_dir(cx)
                 .items_center()
                 .gap_2()
                 .w(px(220.))
@@ -375,7 +438,13 @@ impl Render for ChannelPage {
                 let items: Vec<&Item> = items
                     .iter()
                     .filter(|i| match i {
-                        Item::Video(v) => !store::is_filtered(v, &s) || store::settings_snapshot().blocked_channels.iter().any(|(c, _)| Some(c) == v.channel_id.as_ref()),
+                        Item::Video(v) => {
+                            !store::is_filtered(v, &s)
+                                || store::settings_snapshot()
+                                    .blocked_channels
+                                    .iter()
+                                    .any(|(c, _)| Some(c) == v.channel_id.as_ref())
+                        }
                         // another blocked channel's card goes, like its videos (#267)
                         Item::Channel(c) => !store::is_blocked_channel(&c.id, &s),
                         _ => true,
@@ -385,10 +454,31 @@ impl Render for ChannelPage {
                     empty_state("video-off", "This channel has no content here", "", cx).into_any_element()
                 } else if tab_kind == "shorts" && self.searching.is_none() {
                     let (_, w) = grid_columns(width, 200.0, window.rem_size());
-                    grid(items.iter().filter_map(|i| i.as_video()).map(|v| shorts_card(v, w, cx)).collect(), width).into_any_element()
+                    grid(
+                        items
+                            .iter()
+                            .filter_map(|i| i.as_video())
+                            .map(|v| shorts_card(v, w, cx))
+                            .collect(),
+                        cx,
+                    )
+                    .into_any_element()
                 } else {
                     let (_, w) = grid_columns(width, 280.0, window.rem_size());
-                    let mut col = div().flex().flex_col().gap_6().child(grid(items.iter().map(|i| grid_item(i, w, tab_kind == "featured" || self.searching.is_some(), cx)).collect(), width));
+                    let mut col = div().flex().flex_col().gap_6().child(grid(
+                        items
+                            .iter()
+                            .map(|i| {
+                                grid_item(
+                                    i,
+                                    w,
+                                    tab_kind == "featured" || self.searching.is_some(),
+                                    cx,
+                                )
+                            })
+                            .collect(),
+                        cx,
+                    ));
                     if self.loading_more {
                         col = col.child(spinner(cx));
                     }
@@ -398,18 +488,38 @@ impl Render for ChannelPage {
         };
         page_scroll("ch-scroll", &self.scroll)
             .child(
-                div()
-                    .flex()
-                    .justify_center()
-                    .px_6()
-                    .pt_4()
-                    .pb_24()
-                    .child(div().w(width).flex().flex_col().gap_4().child(header).child(tabs).when(self.searching.is_none() && !self.sort_chips.is_empty(), |d| {
-                        d.child(div().flex().gap_3().children(self.sort_chips.iter().enumerate().map(|(i, c)| {
-                            chip(SharedString::from(format!("ch-sort-{i}")), c.title.clone(), c.selected, cx)
-                                .on_click(cx.listener(move |this, _, _, cx| this.select_sort(i, cx)))
-                        })))
-                    }).child(body)),
+                div().flex().justify_center().px_6().pt_4().pb_24().child(
+                    div()
+                        .w(width)
+                        .flex()
+                        .flex_col()
+                        .gap_4()
+                        .child(header)
+                        .child(tabs)
+                        .when(
+                            self.searching.is_none() && !self.sort_chips.is_empty(),
+                            |d| {
+                                d.child(div().flex_row_dir(cx).gap_3().children(
+                                    self.sort_chips.iter().enumerate().map(|(i, c)| {
+                                        chip(
+                                            SharedString::from(format!("ch-sort-{i}")),
+                                            t(&c.title).to_owned(),
+                                            c.selected,
+                                            cx,
+                                        )
+                                        .role(Role::Button)
+                                        .aria_label(t(&c.title).to_owned())
+                                        .on_click(
+                                            cx.listener(move |this, _, _, cx| {
+                                                this.select_sort(i, cx)
+                                            }),
+                                        )
+                                    }),
+                                ))
+                            },
+                        )
+                        .child(body),
+                ),
             )
             .into_any_element()
     }

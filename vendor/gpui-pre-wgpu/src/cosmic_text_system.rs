@@ -756,8 +756,12 @@ impl CosmicTextSystemState {
         line.layout_to_buffer(
             &mut self.scratch,
             f32::from(font_size),
-            None, // We do our own wrapping
-            cosmic_text::Wrap::None,
+            // GPUI does the wrapping. With an unconstrained width, Word
+            // still produces one line but avoids cosmic-text 0.19's
+            // no-wrap path dropping a leading span of the opposite direction
+            // (e.g. the Western number in "12.4 مليون مشاهدة").
+            None,
+            cosmic_text::Wrap::Word,
             Ellipsize::None,
             None,
             &mut layout_lines,
@@ -789,16 +793,26 @@ impl CosmicTextSystemState {
         });
 
         let mut runs: Vec<ShapedRun> = Vec::new();
-        // cosmic-text emits RTL lines (`line.rtl == true`) from right to left
-        // with `glyph.x` decreasing from `layout.w` down to 0. GPUI's line
-        // wrapper and painter expect glyphs in visual left-to-right order
-        // (`position.x` non-decreasing), otherwise wrapped RTL lines advance
-        // leftwards past `origin.x` and get clipped.
-        let glyphs = if line.rtl {
-            itertools::Either::Left(layout.glyphs.iter().rev())
+        // Keep the pen positions in visual left-to-right order for GPUI's
+        // wrapper. Within an RTL cluster, cosmic-text puts the base before
+        // its attached marks in RTL order. Keep that order for glyphs sharing
+        // a pen position so wrapping and caret lookup start at the base, not
+        // at a mark displaced by GPOS.
+        let groups = layout
+            .glyphs
+            .chunk_by(|a, b| a.start == b.start && a.x == b.x);
+        let groups = if line.rtl {
+            itertools::Either::Left(groups.rev())
         } else {
-            itertools::Either::Right(layout.glyphs.iter())
+            itertools::Either::Right(groups)
         };
+        let glyphs = groups.flat_map(|group| {
+            if line.rtl == group[0].level.is_rtl() {
+                itertools::Either::Left(group.iter())
+            } else {
+                itertools::Either::Right(group.iter().rev())
+            }
+        });
         for glyph in glyphs {
             let mut font_id = FontId(glyph.metadata);
             let mut loaded_font = self.loaded_font(font_id);
@@ -826,7 +840,12 @@ impl CosmicTextSystemState {
 
             let shaped_glyph = ShapedGlyph {
                 id: GlyphId(glyph.glyph_id as u32),
-                position: point(glyph.x.into(), glyph.y.into()),
+                // Match LayoutGlyph::physical's origin before device-scale
+                // quantization: offsets are in ems, with y positive upwards.
+                position: point(
+                    (glyph.x + glyph.font_size * glyph.x_offset).into(),
+                    (glyph.y - glyph.font_size * glyph.y_offset).into(),
+                ),
                 index: glyph.start,
                 is_emoji,
             };

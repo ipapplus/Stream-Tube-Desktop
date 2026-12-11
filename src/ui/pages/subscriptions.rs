@@ -292,9 +292,18 @@ impl Render for FeedPage {
                 .into_any_element();
         }
         let profiles = store::profiles();
-        let mut bar = div().flex().items_center().gap_2().flex_wrap().child(chip("pf-all", t("All channels"), self.profile.is_none(), cx).on_click(cx.listener(|t, _, _, cx| {
-            t.select_profile(None, cx);
-        })));
+        let mut bar = div()
+            .flex_row_dir(cx)
+            .items_center()
+            .gap_2()
+            .flex_wrap()
+            .child(
+                chip("pf-all", t("All channels"), self.profile.is_none(), cx).on_click(
+                    cx.listener(|t, _, _, cx| {
+                        t.select_profile(None, cx);
+                    }),
+                ),
+            );
         for pr in &profiles {
             let id = pr.id;
             bar = bar.child(chip(SharedString::from(format!("pf-{id}")), pr.name.clone(), self.profile == Some(id), cx).on_click(cx.listener(move |t, _, _, cx| {
@@ -311,7 +320,10 @@ impl Render for FeedPage {
                 cx.notify();
             })));
         }
-        let (done, total) = (self.progress.0.load(Ordering::SeqCst), self.progress.1.load(Ordering::SeqCst));
+        let (done, total) = (
+            self.progress.0.load(Ordering::SeqCst),
+            self.progress.1.load(Ordering::SeqCst),
+        );
         let header = div()
             .flex()
             .items_center()
@@ -383,10 +395,17 @@ impl Render for FeedPage {
                                 video_card(&videos[index], card_w, true, cx)
                             }
                         }).collect();
-                        grid(cards, width).flex_nowrap().pb(grid_row_gap()).into_any_element()
+                        grid(cards, cx)
+                            .flex_nowrap()
+                            .pb(grid_row_gap())
+                            .into_any_element()
                     }
                 }
-            }).absolute().inset_0().px_6().into_any_element()
+            })
+            .absolute()
+            .inset_0()
+            .px_6()
+            .into_any_element()
         };
         let can_load_older = self.profile.is_none()
             && self.account_feed.as_ref().is_some_and(|feed| feed.continuation.is_some());
@@ -519,10 +538,19 @@ impl Render for ChannelsPage {
         let subs: Vec<store::Subscription> = store::subscriptions().into_iter().filter(|s| q.is_empty() || s.name.to_lowercase().contains(&q)).collect();
         let profiles = store::profiles();
         let cur_profile = self.profile.and_then(|id| profiles.iter().find(|p| p.id == id).cloned());
-        let mut pbar = div().flex().items_center().gap_2().flex_wrap().child(chip("mp-none", t("All"), self.profile.is_none(), cx).on_click(cx.listener(|t, _, _, cx| {
-            t.profile = None;
-            cx.notify();
-        })));
+        let mut pbar = div()
+            .flex_row_dir(cx)
+            .items_center()
+            .gap_2()
+            .flex_wrap()
+            .child(
+                chip("mp-none", t("All"), self.profile.is_none(), cx).on_click(cx.listener(
+                    |t, _, _, cx| {
+                        t.profile = None;
+                        cx.notify();
+                    },
+                )),
+            );
         for pr in &profiles {
             let id = pr.id;
             pbar = pbar.child(

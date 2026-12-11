@@ -155,6 +155,42 @@ pub fn continuation_token(c: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
+fn metadata_parts(text: &str) -> impl Iterator<Item = &str> {
+    text.split(['•', '·'])
+        .map(|part| part.trim_matches(|c: char| {
+            c.is_whitespace() || matches!(c, '\u{200e}' | '\u{200f}' | '\u{2066}'..='\u{2069}')
+        }))
+        .filter(|part| !part.is_empty())
+}
+
+fn is_view_metadata(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    ["views", "view", "watching", "waiting", "مشاهد"].iter().any(|word| lower.contains(word))
+        && (text.chars().any(|c| matches!(c, '0'..='9' | '٠'..='٩' | '۰'..='۹'))
+            || matches!(lower.as_str(), "no views" | "no views yet" | "لا توجد مشاهدات" | "بدون مشاهدات"))
+}
+
+fn is_publish_metadata(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    ["ago", "streamed", "premiere", "scheduled", "قبل ", "تم بث", "تاريخ العرض"]
+        .iter().any(|word| lower.contains(word))
+        || parse_relative_time(text).is_some()
+        || ["%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%b %e, %Y", "%e %b %Y"]
+            .iter().any(|format| chrono::NaiveDate::parse_from_str(text, format).is_ok())
+}
+
+fn is_compact_view_count(text: &str) -> bool {
+    let mut digits = false;
+    for c in text.chars() {
+        match c {
+            '0'..='9' | '٠'..='٩' | '۰'..='۹' => digits = true,
+            '.' | ',' | '٫' | '٬' | ' ' | 'K' | 'M' | 'B' => {}
+            _ => return false,
+        }
+    }
+    digits
+}
+
 /// TV client tiles (home / subscriptions feeds of a signed-in account).
 pub(crate) fn parse_tile(t: &Value) -> Option<VideoItem> {
     if is_ad(t) {
@@ -186,10 +222,7 @@ pub(crate) fn parse_tile(t: &Value) -> Option<VideoItem> {
             if channel_id.is_none() {
                 channel_id = find(r, "browseEndpoint").and_then(|b| b.get("browseId")).and_then(Value::as_str).map(str::to_string);
             }
-            let tx = tx.trim().trim_matches('•').trim().to_string();
-            if !tx.is_empty() {
-                parts.push(tx);
-            }
+            parts.extend(metadata_parts(&tx).map(str::to_owned));
         }
     }
     if channel_id.is_none() {
@@ -201,15 +234,12 @@ pub(crate) fn parse_tile(t: &Value) -> Option<VideoItem> {
     // views the other part that starts with a number, and the channel comes first
     let published = parts
         .iter()
-        .find(|p| p.to_lowercase().contains("ago") || p.to_lowercase().contains("streamed"))
-        .or_else(|| parts.iter().find(|p| crate::api::json::parse_relative_time(p).is_some()))
+        .find(|p| !is_view_metadata(p) && is_publish_metadata(p))
         .cloned();
     let views = parts
         .iter()
-        .find(|p| p.to_lowercase().contains("view") || p.to_lowercase().contains("watching"))
-        .or_else(|| {
-            parts.iter().skip(1).find(|p| Some(*p) != published.as_ref() && p.chars().next().is_some_and(|c| c.is_ascii_digit()))
-        })
+        .find(|p| is_view_metadata(p))
+        .or_else(|| parts.iter().skip(1).find(|p| Some(*p) != published.as_ref() && is_compact_view_count(p)))
         .cloned();
     let channel_name = parts.iter().find(|p| Some(*p) != views.as_ref() && Some(*p) != published.as_ref()).cloned().unwrap_or_default();
     let duration_secs = badge.as_deref().and_then(parse_duration);
@@ -243,6 +273,7 @@ pub(crate) fn parse_tile(t: &Value) -> Option<VideoItem> {
         duration_text: badge.filter(|_| duration_secs.is_some()),
         duration_secs,
         views_text: views,
+        published_ts: published.as_deref().and_then(parse_relative_time),
         published_text: published,
         is_live,
         playlist_id: show_playlist,
@@ -403,16 +434,19 @@ fn parse_lockup(l: &Value) -> Option<Item> {
                 let browse = find(part, "browseEndpoint")
                     .and_then(|b| b.get("browseId"))
                     .and_then(Value::as_str);
-                let low = tx.to_lowercase();
                 if let Some(b) = browse.filter(|b| b.starts_with("UC")) {
                     channel_name = Some(tx);
                     channel_id = Some(b.to_string());
-                } else if low.contains("view") || low.contains("watching") || low.contains("waiting") {
-                    views = Some(tx);
-                } else if low.contains("ago") || low.contains("streamed") || low.contains("premiere") || low.contains("scheduled") {
-                    published = Some(tx);
-                } else {
-                    others.push(tx);
+                    continue;
+                }
+                for field in metadata_parts(&tx) {
+                    if is_view_metadata(field) {
+                        views.get_or_insert_with(|| field.to_owned());
+                    } else if is_publish_metadata(field) {
+                        published.get_or_insert_with(|| field.to_owned());
+                    } else {
+                        others.push(field.to_owned());
+                    }
                 }
             }
         }
@@ -437,7 +471,7 @@ fn parse_lockup(l: &Value) -> Option<Item> {
             .map(str::to_string);
     }
     if channel_name.is_none() {
-        channel_name = others.first().cloned();
+        channel_name = others.iter().find(|part| !is_compact_view_count(part)).cloned();
     }
     match ctype {
         "LOCKUP_CONTENT_TYPE_VIDEO" | "LOCKUP_CONTENT_TYPE_MUSIC" | "LOCKUP_CONTENT_TYPE_SHORT" => {
@@ -452,7 +486,7 @@ fn parse_lockup(l: &Value) -> Option<Item> {
                 others
                     .iter()
                     .filter(|o| Some(*o) != published.as_ref() && Some(*o) != channel_name.as_ref())
-                    .find(|o| o.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(false))
+                    .find(|o| is_compact_view_count(o))
                     .cloned()
             });
             let views = views.map(|v| {
@@ -1856,6 +1890,26 @@ mod tests {
     }
 
     #[test]
+    fn arabic_lockup_metadata_keeps_channel_views_and_date_separate() {
+        let lockup = json!({
+            "contentId": "arabic-example",
+            "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+            "metadata": { "lockupMetadataViewModel": {
+                "title": { "content": "فيديو" },
+                "metadata": { "contentMetadataViewModel": { "metadataRows": [
+                    { "metadataParts": [{ "text": { "content": "قناة عربية • ٥١٤ ألف مشاهدة • قبل شهرين" } }] }
+                ] } }
+            } }
+        });
+        let Some(Item::Video(video)) = super::parse_lockup(&lockup) else {
+            panic!("expected a video card");
+        };
+        assert_eq!(video.channel_name, "قناة عربية");
+        assert_eq!(video.views_text.as_deref(), Some("٥١٤ ألف مشاهدة"));
+        assert_eq!(video.published_text.as_deref(), Some("قبل شهرين"));
+    }
+
+    #[test]
     fn members_only_badge_in_any_language() {
         // web lockup (channel Videos tab / playlists), label in the account's language
         let lockup = json!({ "lockupViewModel": {
@@ -2272,4 +2326,3 @@ mod channel_tab_tests {
         }
     }
 }
-

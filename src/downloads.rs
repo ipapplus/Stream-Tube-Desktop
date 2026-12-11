@@ -268,13 +268,20 @@ fn ensure_ticking(cx: &mut App) {
 }
 
 fn sanitize(s: &str) -> String {
-    s.chars()
+    use unicode_segmentation::UnicodeSegmentation;
+
+    let sanitized: String = s.chars()
         .map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '_' } else { c })
-        .collect::<String>()
-        .trim()
-        .chars()
-        .take(150)
-        .collect()
+        .collect();
+    let name = sanitized.trim();
+    // Leave room for the video ID and extension in a filesystem component.
+    // Match the default yt-dlp template's byte limit without splitting a grapheme.
+    let end = name.grapheme_indices(true)
+        .map(|(start, grapheme)| start + grapheme.len())
+        .take_while(|&end| end <= 150)
+        .last()
+        .unwrap_or(0);
+    name[..end].to_owned()
 }
 
 /// The user's file name template filled in for a video, or None for the default name.
@@ -432,7 +439,8 @@ fn ytdlp_run(bin: &str, dir: &std::path::Path, url: &str, fmt: &str, s: &store::
                 Some(n) => dir.join(format!("{n}.%(ext)s")),
                 None => dir.join("%(title).150B [%(id)s].%(ext)s"),
             })
-            .args(["--print", "after_move:filepath"])
+            // JSON escapes characters that yt-dlp can omit when printing a plain path.
+            .args(["--print", "after_move:[file] %(filepath)j"])
             .arg(url)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -471,8 +479,8 @@ fn ytdlp_run(bin: &str, dir: &std::path::Path, url: &str, fmt: &str, s: &store::
                 let what = if phase == 0 { "" } else { translate("Audio, ") };
                 let detail = if pct >= 100.0 { translate("Finishing…").to_string() } else { tf!("{0}{1}%, {2}, {3} left", what, format_args!("{:.0}", pct), speed, eta) };
                 progress(overall.min(0.99), &detail);
-            } else if !line.starts_with('[') && !line.trim().is_empty() {
-                final_path = line.trim().to_string();
+            } else if let Some(path) = ytdlp_reported_filepath(&line) {
+                final_path = path;
             }
         }
         let status = child.wait()?;
@@ -486,6 +494,11 @@ fn ytdlp_run(bin: &str, dir: &std::path::Path, url: &str, fmt: &str, s: &store::
         }
         Ok(if final_path.is_empty() { dir.to_string_lossy().into_owned() } else { final_path })
     }
+}
+
+fn ytdlp_reported_filepath(line: &str) -> Option<String> {
+    let json = line.strip_prefix("[file] ")?;
+    serde_json::from_str::<String>(json).ok().filter(|path| !path.is_empty())
 }
 
 /// Without yt-dlp: progressive (muxed) stream or audio-only stream.
@@ -1141,5 +1154,36 @@ mod name_tests {
         assert_eq!(super::custom_name(&v, "  "), None);
         assert_eq!(super::custom_name(&v, "{channel} - {title} ({id})").as_deref(), Some("Chan - A_B_ test_ (e_04ZrNroTo)"));
         assert_eq!(super::custom_name(&v, "{title}...").as_deref(), Some("A_B_ test_"));
+    }
+
+    #[test]
+    fn keeps_arabic_and_unicode_in_custom_filenames() {
+        let video = VideoItem {
+            title: "بِسْمِ اللهِ / 日本語 ✨".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            super::custom_name(&video, "{title}").as_deref(),
+            Some("بِسْمِ اللهِ _ 日本語 ✨")
+        );
+    }
+
+    #[test]
+    fn long_arabic_filenames_fit_without_splitting_a_letter_from_its_mark() {
+        let title = "بِ".repeat(100);
+        let sanitized = super::sanitize(&title);
+        assert_eq!(sanitized, "بِ".repeat(37));
+        assert!(sanitized.len() <= 150);
+    }
+
+    #[test]
+    fn decodes_the_ytdlp_path_without_losing_unicode_or_spaces() {
+        let line = r#"[file] "C:\\Videos\\\u0628\u0650سْمِ اللهِ 日本語 \ud83c\udfa5.mp4 ""#;
+        assert_eq!(
+            super::ytdlp_reported_filepath(line).as_deref(),
+            Some(r"C:\Videos\بِسْمِ اللهِ 日本語 🎥.mp4 ")
+        );
+        assert!(super::ytdlp_reported_filepath("[info] Download completed").is_none());
+        assert!(super::ytdlp_reported_filepath("[file] not JSON").is_none());
     }
 }
