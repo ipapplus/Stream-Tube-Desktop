@@ -1,6 +1,9 @@
 package com.streamtube.app.util
 
+import android.app.LocaleManager
+import android.content.Context
 import android.content.res.Resources
+import android.os.Build
 import java.text.DateFormat
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -10,9 +13,19 @@ import java.util.Locale
 import kotlin.math.abs
 
 object Format {
-    /** Numbers and dates follow the device language, not the app language. */
-    val deviceLocale: Locale
-        get() = Resources.getSystem().configuration.locales[0] ?: Locale.getDefault()
+    @Volatile
+    var deviceLocale: Locale = Locale.getDefault()
+        private set
+
+    fun init(context: Context) {
+        deviceLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(LocaleManager::class.java)?.systemLocales?.get(0)
+                ?: Resources.getSystem().configuration.locales[0]
+                ?: Locale.getDefault()
+        } else {
+            Resources.getSystem().configuration.locales[0] ?: Locale.getDefault()
+        }
+    }
 
     private fun decimal(pattern: String) = DecimalFormat(pattern, DecimalFormatSymbols(deviceLocale))
 

@@ -1,6 +1,7 @@
 package com.streamtube.app
 
 import android.app.Application
+import android.content.res.Configuration
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -11,6 +12,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.streamtube.app.data.net.Http
 import com.streamtube.app.data.net.NewPipeDownloader
+import com.streamtube.app.util.Format
 import org.schabi.newpipe.extractor.NewPipe
 
 class StreamTubeApp : Application(), SingletonImageLoader.Factory {
@@ -19,9 +21,15 @@ class StreamTubeApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        Format.init(this)
         Http.init(cacheDir)
         NewPipe.init(NewPipeDownloader())
         container = AppContainer(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Format.init(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
