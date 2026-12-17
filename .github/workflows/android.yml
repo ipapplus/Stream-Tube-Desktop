@@ -32,13 +32,31 @@ jobs:
           chmod +x gradlew
           ./gradlew testDebugUnitTest --tests "com.streamtube.app.AppUpdaterTest" --tests "com.streamtube.app.LibraryDbTest" --tests "com.streamtube.app.LogicTest" --tests "com.streamtube.app.NewFeaturesTest" --tests "com.streamtube.app.ScreensTest" --tests "com.streamtube.app.AccountSyncTest" --tests "com.streamtube.app.LiveChatTest" --tests "com.streamtube.app.EndScreenTest" --tests "com.streamtube.app.LocaleParseTest" --tests "com.streamtube.app.RotationExitTest" --no-daemon
 
+      # One fixed signing key for every release, read from repository secrets so
+      # updates and downgrades install over the previous build. With no secrets
+      # set the build falls back to a temporary debug key (installing over an
+      # older build will then be refused). Partial secrets fail the build
+      # instead of silently publishing a debug-signed APK.
       - name: Decode release keystore
         if: github.event_name != 'pull_request'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
+          count=0
+          for v in "$ANDROID_KEYSTORE_BASE64" "$ANDROID_STORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD"; do
+            [ -n "$v" ] && count=$((count + 1))
+          done
+          if [ "$count" -eq 0 ]; then
+            echo "::warning::No signing secrets set; APK will use a temporary debug key and will not install over older builds."
+          elif [ "$count" -ne 4 ]; then
+            echo "::error::Signing secrets are incomplete ($count of 4 set). Set ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD, or none of them."
+            exit 1
+          else
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "${{ runner.temp }}/release.jks"
+            chmod 600 "${{ runner.temp }}/release.jks"
             echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
             echo "ANDROID_HAS_SIGNING=true" >> "$GITHUB_ENV"
           fi
@@ -62,7 +80,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
-          "$apksigner" verify --verbose dist/StreamTube-Android-*.apk
+          "$apksigner" verify --verbose --print-certs dist/StreamTube-Android-*.apk
 
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
