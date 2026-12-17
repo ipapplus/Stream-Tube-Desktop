@@ -662,7 +662,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "YouTube took too long to answer. Try again." to "استغرق YouTube وقتًا طويلًا للرد. حاول مرة أخرى.",
     "Zoom to fill" to "تكبير لملء الإطار",
     "Arabic version" to "النسخة العربية",
-    "Arabic version by Ahmed Al-Gharbi Al-Qahtani" to "النسخة العربية من أحمد الغربي القحطاني",
+    "Arabic version by Ahmed" to "النسخة العربية من أحمد",
     "Original app by Avaneesh Inamdar" to "التطبيق الأصلي من Avaneesh Inamdar",
     "Debug builds don't update themselves" to "نسخ التجربة ما تحدث نفسها",
     "Could not check for updates" to "ما قدرنا نتحقق من التحديثات",

@@ -487,7 +487,7 @@ private fun aboutItems(s: AppSettings, e: SettingsEnv): List<PrefItem> = listOf(
     PrefItem.Toggle("Check for updates at startup", "Prompts when a new Android APK is released", "Check manually from About", s.checkUpdates) { e.set(K.checkUpdates, it) },
     PrefItem.Toggle("Delete APK after installation", "Removes downloaded update APKs to save storage space", "Downloaded APKs are kept", s.deleteApkAfterInstall) { e.set(K.deleteApkAfterInstall, it) },
     PrefItem.Group("Arabic version"),
-    PrefItem.Action("Arabic version by Ahmed Al-Gharbi Al-Qahtani", "github.com/ipapplus/Stream-Tube-Desktop") { e.actions.openUrl("https://github.com/ipapplus/Stream-Tube-Desktop") },
+    PrefItem.Action("Arabic version by Ahmed", "github.com/ipapplus/Stream-Tube-Desktop") { e.actions.openUrl("https://github.com/ipapplus/Stream-Tube-Desktop") },
     PrefItem.Action("Original app by Avaneesh Inamdar", "github.com/Avaneesh-Inamdar/Stream-Tube-Desktop") { e.actions.openUrl("https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop") },
     PrefItem.Group("Built with"),
     PrefItem.Action("NewPipe Extractor", "Reads YouTube without the official API (GPLv3)") { e.actions.openUrl("https://github.com/TeamNewPipe/NewPipeExtractor") },
