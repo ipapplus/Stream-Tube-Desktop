@@ -3454,7 +3454,7 @@ impl PlayerView {
                 let current = self.player.read(cx).rotation;
                 panel = panel.child(header("Video rotation", Menu::Main, cx));
                 for degrees in [0, 90, 180, 270] {
-                    panel = panel.child(row(format!("rotate-{degrees}").into(), None, format!("{degrees}°"), None, current == degrees).on_click(cx.listener(move |t, _, _, cx| {
+                    panel = panel.child(row(cx, format!("rotate-{degrees}").into(), None, i18n::isolate_ltr(format!("{degrees}°")), None, current == degrees).on_click(cx.listener(move |t, _, _, cx| {
                         t.player.update(cx, |p, cx| { p.set_rotation(degrees); cx.notify() });
                         t.menu = None;
                         cx.notify();
