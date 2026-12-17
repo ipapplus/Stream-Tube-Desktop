@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -65,9 +66,12 @@ fun ArText(
     style: TextStyle = LocalTextStyle.current,
 ) {
     Text(
-        tr(text), modifier, color, fontSize, fontStyle, fontWeight, fontFamily,
-        letterSpacing, textDecoration, textAlign, lineHeight, overflow, softWrap,
-        maxLines, minLines, onTextLayout, style,
+        text = tr(text), modifier = modifier, color = color, fontSize = fontSize,
+        fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+        letterSpacing = letterSpacing, textDecoration = textDecoration,
+        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
+        softWrap = softWrap, maxLines = maxLines, minLines = minLines,
+        onTextLayout = onTextLayout, style = style,
     )
 }
 
@@ -88,12 +92,16 @@ fun ArText(
     softWrap: Boolean = true,
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
+    inlineContent: Map<String, InlineTextContent> = emptyMap(),
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
     Text(
-        text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily,
-        letterSpacing, textDecoration, textAlign, lineHeight, overflow, softWrap,
-        maxLines, minLines, onTextLayout, style,
+        text = text, modifier = modifier, color = color, fontSize = fontSize,
+        fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+        letterSpacing = letterSpacing, textDecoration = textDecoration,
+        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
+        softWrap = softWrap, maxLines = maxLines, minLines = minLines,
+        inlineContent = inlineContent, onTextLayout = onTextLayout, style = style,
     )
 }
