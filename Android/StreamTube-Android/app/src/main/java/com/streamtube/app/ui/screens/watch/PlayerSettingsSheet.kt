@@ -55,8 +55,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.streamtube.app.player.PlayerManager
+import com.streamtube.app.ui.components.mirrorInRtl
 import com.streamtube.app.player.PlayerState
 import com.streamtube.app.util.Format
 import com.streamtube.app.util.speed
@@ -75,6 +78,7 @@ fun PlayerSettingsSheet(
     onDismiss: () -> Unit,
 ) {
     var page by remember { mutableStateOf(Page.Main) }
+    val layoutDirection = LocalLayoutDirection.current
     val cfg = LocalConfiguration.current
     val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
     ModalBottomSheet(
@@ -86,8 +90,9 @@ fun PlayerSettingsSheet(
         AnimatedContent(
             page,
             transitionSpec = {
-                if (targetState != Page.Main) (slideInHorizontally { it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 3 } + fadeOut())
-                else (slideInHorizontally { -it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { it / 3 } + fadeOut())
+                val dir = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
+                if (targetState != Page.Main) (slideInHorizontally { dir * it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { -dir * it / 3 } + fadeOut())
+                else (slideInHorizontally { -dir * it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { dir * it / 3 } + fadeOut())
             },
             label = "playerSettings",
         ) { p ->
@@ -172,7 +177,7 @@ private fun MenuRow(icon: ImageVector, title: String, value: String, compact: Bo
         Spacer(Modifier.width(20.dp))
         ArText(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         ArText(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.mirrorInRtl())
     }
 }
 

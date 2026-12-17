@@ -1,6 +1,7 @@
 package com.streamtube.app.ui.screens.shorts
 
 import com.streamtube.app.ui.tr
+import com.streamtube.app.ui.components.mirrorInRtl
 
 import com.streamtube.app.ui.ArText
 
@@ -442,7 +443,7 @@ private fun ShortPage(video: VideoItem, active: Boolean, shorts: ShortsPlayer, o
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ArText(Format.speed(settings.holdSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp).mirrorInRtl())
             }
         }
         AnimatedVisibility(tapIcon != null, Modifier.align(Alignment.Center), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {

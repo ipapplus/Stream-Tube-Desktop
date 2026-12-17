@@ -25,6 +25,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.FastForward
+import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.streamtube.app.ui.components.mirrorInRtl
 import com.streamtube.app.ui.theme.StreamTubeTheme
 
 /** One row of a settings page. [search] is the text the settings search matches. */
@@ -170,7 +173,8 @@ private fun ToggleRow(p: PrefItem.Toggle) {
 
 @Composable
 internal fun PrefIcon(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Icon(icon, null, Modifier.size(24.dp), tint = tint)
+    val directional = icon == Icons.Outlined.SkipNext || icon == Icons.Outlined.FastForward
+    Icon(icon, null, Modifier.size(24.dp).then(if (directional) Modifier.mirrorInRtl() else Modifier), tint = tint)
 }
 
 @Composable

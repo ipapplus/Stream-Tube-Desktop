@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.sp
 import com.streamtube.app.player.PlayerManager
 import com.streamtube.app.player.PlayerState
 import com.streamtube.app.ui.LocalSettings
+import com.streamtube.app.ui.components.mirrorInRtl
 import com.streamtube.app.util.Format
 import com.streamtube.app.util.speed
 import kotlinx.coroutines.delay
@@ -322,7 +323,7 @@ fun PlayerControls(
 
         // Hold-for-speed pill.
         AnimatedVisibility(holding, Modifier.align(Alignment.TopCenter).padding(top = 14.dp), enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut()) {
-            Pill { ArText(Format.speed(settings.holdSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp); Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+            Pill { ArText(Format.speed(settings.holdSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp); Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp).mirrorInRtl()) }
         }
 
         // Brightness / volume indicator.
@@ -403,7 +404,7 @@ fun PlayerControls(
 
                 // Center row
                 Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (fullscreen) 56.dp else 36.dp)) {
-                    CircleButton(Icons.Rounded.SkipPrevious, "Previous", 52.dp, enabled = state.hasPrevious || progress.positionMs > 3000) { manager.previous(); interaction++ }
+                    CircleButton(Icons.Rounded.SkipPrevious, "Previous", 52.dp, mirrorIcon = true, enabled = state.hasPrevious || progress.positionMs > 3000) { manager.previous(); interaction++ }
                     Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
                         if (state.buffering || state.loading) {
                             CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(52.dp))
@@ -422,7 +423,7 @@ fun PlayerControls(
                             }
                         }
                     }
-                    CircleButton(Icons.Rounded.SkipNext, "Next", 52.dp, enabled = state.hasNext) { manager.next(); interaction++ }
+                    CircleButton(Icons.Rounded.SkipNext, "Next", 52.dp, mirrorIcon = true, enabled = state.hasNext) { manager.next(); interaction++ }
                 }
 
                 // Bottom row: time, chapter, fullscreen (fullscreen icon pinned to the right)
@@ -452,7 +453,7 @@ fun PlayerControls(
                                 ArText("  •  ", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
                                 Row(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).clickable { onOpenChapters() }, verticalAlignment = Alignment.CenterVertically) {
                                     ArText(chapter.title, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-                                    Icon(Icons.Rounded.ChevronRight, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.ChevronRight, null, tint = Color.White, modifier = Modifier.size(18.dp).mirrorInRtl())
                                 }
                             }
                         }
@@ -515,7 +516,7 @@ fun PlayerControls(
                     Box(Modifier.size(8.dp).clip(CircleShape).background(Color(seg?.category?.color ?: 0xFF00D400)))
                     Spacer(Modifier.width(8.dp))
                     ArText(if (seg?.isHighlight == true) "Skip to highlight" else "Skip ${seg?.category?.label?.lowercase() ?: "segment"}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Icon(Icons.Rounded.KeyboardDoubleArrowRight, null, Modifier.size(20.dp))
+                    Icon(Icons.Rounded.KeyboardDoubleArrowRight, null, Modifier.size(20.dp).mirrorInRtl())
                 }
             }
         }
@@ -563,11 +564,11 @@ private fun Chevrons(forward: Boolean) {
 
 
 @Composable
-private fun CircleButton(icon: ImageVector, desc: String, size: androidx.compose.ui.unit.Dp, enabled: Boolean = true, onClick: () -> Unit) {
+private fun CircleButton(icon: ImageVector, desc: String, size: androidx.compose.ui.unit.Dp, enabled: Boolean = true, mirrorIcon: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier.size(size).clip(CircleShape).background(ControlBg).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, desc, tint = Color.White.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(size * 0.62f)) }
+    ) { Icon(icon, desc, tint = Color.White.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(size * 0.62f).then(if (mirrorIcon) Modifier.mirrorInRtl() else Modifier)) }
 }
 
 @Composable
