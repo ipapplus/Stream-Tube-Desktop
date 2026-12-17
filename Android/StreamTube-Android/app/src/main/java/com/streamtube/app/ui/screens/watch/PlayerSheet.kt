@@ -649,7 +649,7 @@ private fun StatsOverlay(manager: PlayerManager, modifier: Modifier) {
                 appendLine("Video: ${v?.let { "${it.width}x${it.height}@${it.frameRate.takeIf { f -> f > 0 }?.toInt() ?: "?"} ${it.codecs ?: it.sampleMimeType}" } ?: "none"}")
                 appendLine("Audio: ${a?.let { "${it.codecs ?: it.sampleMimeType} ${it.sampleRate} Hz ${it.channelCount}ch" } ?: "none"}")
                 appendLine("Bitrate: ${((v?.bitrate ?: 0) + (a?.bitrate ?: 0)).takeIf { it > 0 }?.let { "${it / 1000} kbps" } ?: "?"}")
-                appendLine("Buffer health: ${"%.1f".format(p.totalBufferedDuration / 1000f)} s")
+                appendLine("Buffer health: ${String.format(com.streamtube.app.util.Format.deviceLocale, "%.1f", p.totalBufferedDuration / 1000f)} s")
                 appendLine("Frames: $dropped dropped of $shown")
                 append("Speed: ${p.playbackParameters.speed}x  Volume: ${(p.volume * 100).toInt()}%")
                 if (p.duration != C.TIME_UNSET) append("\nDuration: ${p.duration / 1000}s")

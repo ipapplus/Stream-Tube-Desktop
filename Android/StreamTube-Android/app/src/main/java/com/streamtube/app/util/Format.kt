@@ -1,21 +1,43 @@
 package com.streamtube.app.util
 
+import android.content.res.Resources
+import java.text.DateFormat
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.text.NumberFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
 object Format {
-    private val oneDecimal = DecimalFormat("0.#")
+    /** Numbers and dates follow the device language, not the app language. */
+    val deviceLocale: Locale
+        get() = Resources.getSystem().configuration.locales[0] ?: Locale.getDefault()
+
+    private fun decimal(pattern: String) = DecimalFormat(pattern, DecimalFormatSymbols(deviceLocale))
+
+    fun number(n: Long): String = NumberFormat.getIntegerInstance(deviceLocale).format(n)
+    fun number(n: Int): String = number(n.toLong())
+
+    fun date(epochMs: Long): String =
+        DateFormat.getDateInstance(DateFormat.MEDIUM, deviceLocale).format(Date(epochMs))
+
+    /** Rewrites digits in already-translated UI text to the device's digit set. */
+    fun deviceDigits(text: String): String {
+        val zero = DecimalFormatSymbols(deviceLocale).zeroDigit
+        if (zero == '0') return text.map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.joinToString("")
+        return text.map { if (it in '0'..'9') zero + (it - '0') else it }.joinToString("")
+    }
 
     fun compact(n: Long): String {
         if (n < 0) return ""
         val a = abs(n.toDouble())
         return when {
-            a >= 1_000_000_000 -> oneDecimal.format(n / 1_000_000_000.0) + "B"
-            a >= 1_000_000 -> oneDecimal.format(n / 1_000_000.0) + "M"
-            a >= 10_000 -> (n / 1_000).toString() + "K"
-            a >= 1_000 -> oneDecimal.format(n / 1_000.0) + "K"
-            else -> n.toString()
+            a >= 1_000_000_000 -> decimal("0.#").format(n / 1_000_000_000.0) + "B"
+            a >= 1_000_000 -> decimal("0.#").format(n / 1_000_000.0) + "M"
+            a >= 10_000 -> number(n / 1_000) + "K"
+            a >= 1_000 -> decimal("0.#").format(n / 1_000.0) + "K"
+            else -> number(n)
         }
     }
 
@@ -26,7 +48,7 @@ object Format {
         arabic && n == 1L -> "مشاهدة واحدة"
         arabic && n == 2L -> "مشاهدتان"
         arabic -> compact(n) + " مشاهدة"
-        n == 1L -> "1 view"
+        n == 1L -> "${number(1)} view"
         else -> compact(n) + " views"
     }
 
@@ -41,7 +63,7 @@ object Format {
         arabic && n == 1L -> "مشترك واحد"
         arabic && n == 2L -> "مشتركان"
         arabic -> compact(n) + " مشترك"
-        n == 1L -> "1 subscriber"
+        n == 1L -> "${number(1)} subscriber"
         else -> compact(n) + " subscribers"
     }
 
@@ -50,18 +72,18 @@ object Format {
         val h = totalSec / 3600
         val m = (totalSec % 3600) / 60
         val s = totalSec % 60
-        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s)
-        else String.format(Locale.US, "%d:%02d", m, s)
+        return if (h > 0) String.format(deviceLocale, "%d:%02d:%02d", h, m, s)
+        else String.format(deviceLocale, "%d:%02d", m, s)
     }
 
-    fun position(ms: Long): String = duration((ms / 1000).coerceAtLeast(0)).ifEmpty { "0:00" }
+    fun position(ms: Long): String = duration((ms / 1000).coerceAtLeast(0)).ifEmpty { String.format(deviceLocale, "%d:%02d", 0, 0) }
 
     fun relative(epochMs: Long?, now: Long = System.currentTimeMillis()): String {
         if (epochMs == null || epochMs <= 0) return ""
         val diff = (now - epochMs) / 1000
         if (diff < 0) return if (arabic) "قادم" else "Upcoming"
         fun plural(v: Long, unit: String): String {
-            if (!arabic) return if (v == 1L) "1 $unit ago" else "$v ${unit}s ago"
+            if (!arabic) return if (v == 1L) "${number(1)} $unit ago" else "${number(v)} ${unit}s ago"
             val (one, two, few, many) = when (unit) {
                 "minute" -> listOf("دقيقة", "دقيقتين", "دقائق", "دقيقة")
                 "hour" -> listOf("ساعة", "ساعتين", "ساعات", "ساعة")
@@ -73,8 +95,8 @@ object Format {
             return when {
                 v == 1L -> "قبل $one"
                 v == 2L -> "قبل $two"
-                v in 3..10 -> "قبل $v $few"
-                else -> "قبل $v $many"
+                v in 3..10 -> "قبل ${number(v)} $few"
+                else -> "قبل ${number(v)} $many"
             }
         }
         return when {
@@ -94,7 +116,7 @@ object Format {
         var v = n.toDouble()
         var i = 0
         while (v >= 1024 && i < units.lastIndex) { v /= 1024; i++ }
-        return if (i == 0) "$n B" else DecimalFormat("0.0").format(v) + " " + units[i]
+        return if (i == 0) "${number(n)} B" else decimal("0.0").format(v) + " " + units[i]
     }
 
     /** Joins the non-blank parts with a middle dot, as the meta line under a video title. */
@@ -102,6 +124,6 @@ object Format {
 }
 
 fun Format.speed(s: Float): String {
-    val t = if (s == s.toInt().toFloat()) s.toInt().toString() else DecimalFormat("0.##").format(s)
+    val t = if (s == s.toInt().toFloat()) Format.number(s.toInt()) else DecimalFormat("0.##", DecimalFormatSymbols(Format.deviceLocale)).format(s)
     return "${t}x"
 }

@@ -317,7 +317,7 @@ private fun LikePill(likes: Long, dislikes: Long, percentage: Boolean, rating: R
             if (dislikes >= 0) {
                 Spacer(Modifier.width(6.dp))
                 val d = dislikes + (if (disliked) 1 else 0)
-                val text = if (percentage && shownLikes + d > 0) String.format(java.util.Locale.US, "%.1f%%", d * 100.0 / (shownLikes.coerceAtLeast(0) + d)) else Format.compact(d)
+                val text = if (percentage && shownLikes + d > 0) String.format(Format.deviceLocale, "%.1f%%", d * 100.0 / (shownLikes.coerceAtLeast(0) + d)) else Format.compact(d)
                 ArText(text, style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -452,7 +452,7 @@ fun DescriptionPanel(d: VideoDetails, votesLikes: Long, onLink: (String) -> Unit
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Stat(if (d.likeCount >= 0) Format.compact(d.likeCount) else if (votesLikes >= 0) Format.compact(votesLikes) else "—", "Likes")
                     if (!settings.hideViewCounts) Stat(if (d.viewCount >= 0) Format.compact(d.viewCount) else "—", if (d.isLive) "Watching" else "Views")
-                    val date = d.uploadedAt?.let { java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it)) }
+                    val date = d.uploadedAt?.let { Format.date(it) }
                     Stat(date?.substringBeforeLast(',') ?: d.uploadedText ?: "—", date?.substringAfterLast(", ", "")?.takeIf { it.length == 4 } ?: "Uploaded")
                 }
                 Spacer(Modifier.height(16.dp))

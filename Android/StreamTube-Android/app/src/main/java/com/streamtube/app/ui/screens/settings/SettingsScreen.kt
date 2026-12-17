@@ -671,9 +671,9 @@ private fun SponsorBlockStats(s: AppSettings, e: SettingsEnv) {
                 val u = r.getOrThrow()
                 if (u.segmentCount == 0) ArText("No submissions yet for this ID. Segments you submit will count here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("Segments", u.segmentCount.toString(), Modifier.weight(1f))
+                    StatTile("Segments", Format.number(u.segmentCount), Modifier.weight(1f))
                     StatTile("Skips by others", Format.compact(u.viewCount), Modifier.weight(1f))
-                    StatTile("Time saved", "${(u.minutesSaved / 60).let { if (it >= 1) "%.1f h".format(it) else "${u.minutesSaved.toInt()} min" }}", Modifier.weight(1f))
+                    StatTile("Time saved", "${(u.minutesSaved / 60).let { if (it >= 1) String.format(Format.deviceLocale, "%.1f h", it) else "${Format.number(u.minutesSaved.toInt())} min" }}", Modifier.weight(1f))
                 }
             }
         }

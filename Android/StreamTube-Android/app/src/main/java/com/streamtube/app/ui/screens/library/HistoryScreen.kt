@@ -1,5 +1,6 @@
 package com.streamtube.app.ui.screens.library
 
+import com.streamtube.app.util.Format
 import com.streamtube.app.ui.tr
 
 import com.streamtube.app.ui.ArText
@@ -82,9 +83,9 @@ internal fun dayLabel(epochMs: Long, today: LocalDate = LocalDate.now()): String
     return when {
         diff <= 0L -> "Today"
         diff == 1L -> "Yesterday"
-        diff < 7L -> day.format(DateTimeFormatter.ofPattern("EEEE"))
-        day.year == today.year -> day.format(DateTimeFormatter.ofPattern("MMM d"))
-        else -> day.format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
+        diff < 7L -> day.format(DateTimeFormatter.ofPattern("EEEE", Format.deviceLocale))
+        day.year == today.year -> day.format(DateTimeFormatter.ofPattern("MMM d", Format.deviceLocale))
+        else -> day.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Format.deviceLocale))
     }
 }
 

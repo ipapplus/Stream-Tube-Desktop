@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import com.streamtube.app.util.Format
 import java.util.Locale
 
 /**
@@ -25,9 +26,9 @@ import java.util.Locale
  */
 fun tr(text: String): String {
     if (Locale.getDefault().language != "ar") return text
-    ARABIC[text]?.let { return it }
+    ARABIC[text]?.let { return Format.deviceDigits(it) }
     for ((pattern, replacement) in ARABIC_PATTERNS) {
-        if (pattern.matches(text)) return pattern.replace(text, replacement)
+        if (pattern.matches(text)) return Format.deviceDigits(pattern.replace(text, replacement))
     }
     return text
 }
