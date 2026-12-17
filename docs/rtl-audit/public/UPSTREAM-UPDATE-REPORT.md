@@ -1,3 +1,9 @@
+# Stream Tube Desktop 1.0.7 — Upstream Integration & Arabic RTL Report
+
+Merged upstream `v1.0.7` into the Arabic RTL edition, preserving all Arabic fixes: full RTL mirroring with bidi isolation, Windows DirectWrite Arabic shaping, Linux cosmic-text RTL glyph ordering, Arabic CLDR metrics, and the fork-targeted updater with strict SHA-256 verification. Arabic catalog: **1065 keys** (18 new `1.0.7` keys translated). New upstream features kept: playback speed slider, caption size/alignment sliders, automatic picture-in-picture, video rotation, hide Home feed, hide video with Undo, and the CJK locale fallback.
+
+---
+
 # Stream Tube Desktop 1.0.6 — Upstream Integration & Arabic RTL Report
 
 This document summarizes the clean integration of [`Avaneesh-Inamdar/Stream-Tube-Desktop`](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop) **v1.0.6** (commit `ba5f3e1e280a70e89b3703ba4f64bb147ef78e7e`) with the Arabic RTL edition baseline from commit `3fed2e4a3eb5f3bea80a2505e30f6c54e3794bb8` (**v1.0.5**), published under [`ipapplus/Stream-Tube-Desktop`](https://github.com/ipapplus/Stream-Tube-Desktop).
