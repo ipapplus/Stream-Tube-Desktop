@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.library
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -113,7 +115,7 @@ fun LibraryScreen() {
                 val list = history.orEmpty().take(20)
                 when {
                     history == null -> Spacer(Modifier.height(120.dp))
-                    list.isEmpty() -> Text(
+                    list.isEmpty() -> ArText(
                         if (settings.saveWatchHistory) "Videos you watch will show up here." else "Watch history is paused.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -129,8 +131,8 @@ fun LibraryScreen() {
                                 VideoThumbnail(v, Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), progress = progress[v.id] ?: 0f)
                                 Row {
                                     Column(Modifier.weight(1f).padding(top = 6.dp)) {
-                                        Text(v.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text(v.channelName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        ArText(v.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        ArText(v.channelName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Icon(
                                         Icons.Filled.MoreVert, "More actions",
@@ -192,8 +194,8 @@ private fun AccountHeader(account: com.streamtube.app.data.account.AccountInfo?,
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(account?.name ?: "You're not signed in", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
+            ArText(account?.name ?: "You're not signed in", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ArText(
                 account?.let { listOfNotNull(it.handle, "Manage account").joinToString(" · ") } ?: "Sign in to like, subscribe and comment ›",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -206,8 +208,8 @@ private fun LocalPlaylistTile(p: PlaylistSummary, onClick: () -> Unit) {
     Column(Modifier.width(160.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
         PlaylistThumb(p.thumbnail, p.count.toLong(), Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
-        Text(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (p.system != 0) "Private • Auto" else "Private", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArText(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ArText(if (p.system != 0) "Private • Auto" else "Private", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -216,8 +218,8 @@ private fun SavedPlaylistTile(p: SavedPlaylist, onClick: () -> Unit) {
     Column(Modifier.width(160.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
         PlaylistThumb(p.thumbnail, p.count, Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
-        Text(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(p.uploader, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ArText(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ArText(p.uploader, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -229,7 +231,7 @@ private fun NewPlaylistTile(onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Outlined.Add, null, Modifier.size(32.dp)) }
         Spacer(Modifier.height(6.dp))
-        Text("New playlist", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        ArText("New playlist", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -241,8 +243,8 @@ internal fun LibraryLink(icon: ImageVector, label: String, detail: String?, onCl
     ) {
         Icon(icon, null)
         Spacer(Modifier.width(24.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArText(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (detail != null) ArText(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

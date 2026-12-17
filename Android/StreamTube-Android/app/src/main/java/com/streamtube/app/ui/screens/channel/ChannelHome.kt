@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.channel
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +85,7 @@ internal fun HomeTab(vm: ChannelViewModel, d: ChannelDetails) {
             }
             item(key = "layout") {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${home.shelves.size} sections", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    ArText("${home.shelves.size} sections", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                     IconButton(onClick = { asList = !asList }) {
                         Icon(if (asList) Icons.Outlined.ViewCarousel else Icons.AutoMirrored.Outlined.ViewList, if (asList) "Show as carousels" else "Show as a list")
                     }
@@ -93,7 +95,7 @@ internal fun HomeTab(vm: ChannelViewModel, d: ChannelDetails) {
                 val items = shelf.items.filter { !(settings.hideShorts && it is VideoItem && it.isShort) }
                 if (items.isEmpty()) return@forEachIndexed
                 item(key = "s$i-title") {
-                    Text(
+                    ArText(
                         shelf.title.ifBlank { if (shelf.shorts) "Shorts" else "Videos" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
                     )
@@ -134,9 +136,9 @@ private fun ShelfVideo(v: VideoItem, progress: Float) {
     Column(Modifier.width(220.dp).clip(RoundedCornerShape(8.dp)).clickable { actions.playVideo(v) }) {
         VideoThumbnail(v, Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), progress = progress)
         Spacer(Modifier.height(6.dp))
-        Text(v.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        ArText(v.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val views = if (settings.hideViewCounts) null else Format.views(v.viewCount).takeIf { v.viewCount >= 0 }
-        Text(Format.meta(views, v.uploadedText), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        ArText(Format.meta(views, v.uploadedText), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -146,7 +148,7 @@ private fun ShelfPlaylist(p: PlaylistItem) {
     Column(Modifier.width(200.dp).clip(RoundedCornerShape(8.dp)).clickable { actions.openPlaylist(p.url) }) {
         PlaylistThumb(p.thumbnail, p.count, Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
-        Text(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        ArText(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -156,7 +158,7 @@ private fun ShelfChannel(ch: ChannelItem) {
     Column(Modifier.width(110.dp).clip(RoundedCornerShape(8.dp)).clickable { actions.openChannel(ch.url, ch.name) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar(ch.avatar, 84.dp)
         Spacer(Modifier.height(6.dp))
-        Text(ch.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        ArText(ch.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

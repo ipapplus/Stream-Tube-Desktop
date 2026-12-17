@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.watch
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.material.icons.automirrored.outlined.Reply
@@ -165,7 +169,7 @@ fun WatchDetails(
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "title") {
             Column(Modifier.fillMaxWidth().clickable { if (d != null) onPanel(WatchPanel.Description) }.padding(horizontal = 12.dp, vertical = 12.dp)) {
-                Text(
+                ArText(
                     branding.title ?: v.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
                     fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
@@ -173,9 +177,9 @@ fun WatchDetails(
                 val views = if (settings.hideViewCounts) null else if (v.isLive) Format.watching(d?.viewCount ?: v.viewCount) else Format.views(d?.viewCount ?: v.viewCount)
                 val time = (d?.uploadedAt ?: v.uploadedAt)?.let { Format.relative(it) } ?: d?.uploadedText
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Format.meta(views, time), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ArText(Format.meta(views, time), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!settings.hideDescription && d != null) {
-                        Text("  ...more", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        ArText("  ...more", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -188,11 +192,11 @@ fun WatchDetails(
                 Avatar(d?.channelAvatar ?: v.channelAvatar, 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(v.channelName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                    ArText(v.channelName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                     if (d?.channelVerified == true) VerifiedBadge()
                     if (!settings.hideSubscriberCounts && (d?.channelSubscribers ?: -1) >= 0) {
                         Spacer(Modifier.width(8.dp))
-                        Text(Format.compact(d!!.channelSubscribers), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        ArText(Format.compact(d!!.channelSubscribers), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -250,16 +254,16 @@ fun WatchDetails(
         if (chapters.isNotEmpty() && !settings.hideChapters) item(key = "chapters") {
             Column(Modifier.padding(top = 4.dp, bottom = 8.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Chapters", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onPanel(WatchPanel.Chapters) }) { Text("View all") }
+                    ArText("Chapters", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onPanel(WatchPanel.Chapters) }) { ArText("View all") }
                 }
                 LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(chapters) { ch ->
                         Column(Modifier.width(150.dp).clip(RoundedCornerShape(8.dp)).clickable { manager.seekTo(ch.startSec * 1000) }) {
                             AsyncImage(ch.thumbnail ?: d?.thumbnail, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(StreamTubeTheme.extra.skeleton))
                             Spacer(Modifier.height(4.dp))
-                            Text(ch.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(Format.position(ch.startSec * 1000), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                            ArText(ch.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            ArText(Format.position(ch.startSec * 1000), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                         }
                     }
                 }
@@ -287,7 +291,7 @@ private fun ActionPill(icon: ImageVector, label: String, selected: Boolean = fal
     ) {
         Icon(icon, null, Modifier.size(20.dp).graphicsLayer { if (mirrorIcon) scaleX = -1f })
         Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        ArText(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
@@ -305,7 +309,7 @@ private fun LikePill(likes: Long, dislikes: Long, percentage: Boolean, rating: R
     Row(Modifier.height(PillHeight).clip(RoundedCornerShape(PillHeight / 2)).background(extra.chip), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onLike).padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(if (liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, if (liked) "Remove like" else "Like", Modifier.size(20.dp).scale(likeScale.value))
-            if (shownLikes >= 0) { Spacer(Modifier.width(6.dp)); Text(Format.compact(shownLikes), style = MaterialTheme.typography.labelLarge) }
+            if (shownLikes >= 0) { Spacer(Modifier.width(6.dp)); ArText(Format.compact(shownLikes), style = MaterialTheme.typography.labelLarge) }
         }
         Box(Modifier.width(1.dp).height(20.dp).background(extra.divider))
         Row(Modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onDislike).padding(start = 12.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -314,7 +318,7 @@ private fun LikePill(likes: Long, dislikes: Long, percentage: Boolean, rating: R
                 Spacer(Modifier.width(6.dp))
                 val d = dislikes + (if (disliked) 1 else 0)
                 val text = if (percentage && shownLikes + d > 0) String.format(java.util.Locale.US, "%.1f%%", d * 100.0 / (shownLikes.coerceAtLeast(0) + d)) else Format.compact(d)
-                Text(text, style = MaterialTheme.typography.labelLarge)
+                ArText(text, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -341,19 +345,19 @@ private fun CommentsTeaser(count: String?, first: com.streamtube.app.data.innert
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Comments", style = MaterialTheme.typography.titleSmall)
-                if (count != null) { Spacer(Modifier.width(6.dp)); Text(count, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                ArText("Comments", style = MaterialTheme.typography.titleSmall)
+                if (count != null) { Spacer(Modifier.width(6.dp)); ArText(count, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Spacer(Modifier.height(8.dp))
             when {
-                disabled -> Text("Comments are turned off.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                disabled -> ArText("Comments are turned off.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 first != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(first.authorAvatar, 24.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text(first.text.ifEmpty { "GIF" }, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    ArText(first.text.ifEmpty { "GIF" }, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 loading -> Box(Modifier.fillMaxWidth(0.8f).height(14.dp).shimmer())
-                else -> Text("No comments yet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> ArText("No comments yet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -423,10 +427,10 @@ fun PanelScaffold(title: String, subtitle: String? = null, onClose: () -> Unit, 
                 Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                if (subtitle != null) { Spacer(Modifier.width(8.dp)); Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                ArText(title, style = MaterialTheme.typography.titleLarge)
+                if (subtitle != null) { Spacer(Modifier.width(8.dp)); ArText(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Close") }
+                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, tr("Close")) }
             }
         }
         Hairline()
@@ -442,7 +446,7 @@ fun DescriptionPanel(d: VideoDetails, votesLikes: Long, onLink: (String) -> Unit
             item {
                 // Long-press to select and copy, as in YouTube's description.
                 androidx.compose.foundation.text.selection.SelectionContainer {
-                    Text(d.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    ArText(d.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -455,20 +459,20 @@ fun DescriptionPanel(d: VideoDetails, votesLikes: Long, onLink: (String) -> Unit
                 if (!settings.hideDescription && d.description.isNotBlank()) {
                     Surface(shape = RoundedCornerShape(12.dp), color = StreamTubeTheme.extra.chip, modifier = Modifier.fillMaxWidth()) {
                         androidx.compose.foundation.text.selection.SelectionContainer {
-                            Text(rememberRichText(d.description, d.descriptionIsHtml, onLink), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
+                            ArText(rememberRichText(d.description, d.descriptionIsHtml, onLink), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
                         }
                     }
                 }
                 if (d.tags.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     androidx.compose.foundation.text.selection.SelectionContainer {
-                        Text(d.tags.take(12).joinToString("  ") { "#" + it.replace(" ", "") }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                        ArText(d.tags.take(12).joinToString("  ") { "#" + it.replace(" ", "") }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                     }
                 }
                 val extra = listOfNotNull(d.category?.let { "Category: $it" }, d.license?.let { "License: $it" })
                 if (extra.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
-                    Text(extra.joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ArText(extra.joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -478,8 +482,8 @@ fun DescriptionPanel(d: VideoDetails, votesLikes: Long, onLink: (String) -> Unit
 @Composable
 private fun Stat(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArText(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        ArText(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -512,10 +516,10 @@ fun ChaptersPanel(manager: PlayerManager, d: VideoDetails, onClose: () -> Unit) 
                     AsyncImage(ch.thumbnail ?: d.thumbnail, null, contentScale = ContentScale.Crop, modifier = Modifier.width(112.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(StreamTubeTheme.extra.skeleton))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(ch.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        ArText(ch.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(4.dp))
                         Box(Modifier.clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            Text(Format.position(ch.startSec * 1000), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                            ArText(Format.position(ch.startSec * 1000), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                         }
                     }
                 }
@@ -532,7 +536,7 @@ fun QueuePanel(manager: PlayerManager, state: PlayerState, onClose: () -> Unit) 
                 VideoRow(
                     v, highlighted = i == state.queueIndex, onClick = { manager.playQueueIndex(i) },
                     leading = {
-                        Text(if (i == state.queueIndex) "▶" else "${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.width(22.dp))
+                        ArText(if (i == state.queueIndex) "▶" else "${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.width(22.dp))
                     },
                 )
             }

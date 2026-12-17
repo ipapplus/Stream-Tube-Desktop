@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.account
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -141,12 +145,12 @@ fun WebSignInScreen(onDone: (String?) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onDone(null) }) { Icon(Icons.Filled.Close, "Cancel") }
+            IconButton(onClick = { onDone(null) }) { Icon(Icons.Filled.Close, tr("Cancel")) }
             Column(Modifier.weight(1f)) {
-                Text("Sign in to YouTube", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                ArText("Sign in to YouTube", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Filled.Lock, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(host, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ArText(host, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -208,7 +212,7 @@ fun WebSignInScreen(onDone: (String?) -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(16.dp))
-                        Text("Connecting your account…", style = MaterialTheme.typography.bodyLarge)
+                        ArText("Connecting your account…", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

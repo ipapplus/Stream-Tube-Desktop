@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.playlist
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,7 +122,7 @@ fun PlaylistScreen(url: String) {
             IconButton(onClick = { vm.toggleSave(); actions.toast(if (saved) "Removed from library" else "Saved to library") }, enabled = d != null) {
                 Icon(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, if (saved) "Remove from library" else "Save to library")
             }
-            IconButton(onClick = { actions.share(title, url) }) { Icon(Icons.Outlined.Share, "Share") }
+            IconButton(onClick = { actions.share(title, url) }) { Icon(Icons.Outlined.Share, tr("Share")) }
         }
         when {
             state.loading -> Column {
@@ -152,7 +156,7 @@ fun PlaylistScreen(url: String) {
                     VideoRow(
                         v, progress = progress[v.id] ?: 0f, queue = state.items, queueTitle = title,
                         leading = {
-                            Text("${i + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
+                            ArText("${i + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
                         },
                     )
                 }
@@ -170,7 +174,7 @@ private fun PlaylistHeader(d: PlaylistDetails, items: List<VideoItem>, shuffling
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
         PlaylistThumb(d.thumbnail ?: items.firstOrNull()?.thumbnail, d.count, Modifier.fillMaxWidth(), RoundedCornerShape(12.dp))
         Spacer(Modifier.height(14.dp))
-        Text(d.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        ArText(d.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         if (d.uploader.isNotBlank()) Row(
             Modifier.clickable(enabled = d.uploaderUrl != null) { d.uploaderUrl?.let { actions.openChannel(it, d.uploader) } }.padding(vertical = 2.dp),
@@ -178,16 +182,16 @@ private fun PlaylistHeader(d: PlaylistDetails, items: List<VideoItem>, shuffling
         ) {
             Avatar(d.uploaderAvatar, 24.dp)
             Spacer(Modifier.width(8.dp))
-            Text("by " + d.uploader, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ArText("by " + d.uploader, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(4.dp))
-        Text(
+        ArText(
             Format.meta("Playlist", if (d.count >= 0) "${d.count} videos" else null),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (d.description.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
-            Text(
+            ArText(
                 d.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.animateContentSize().clickable { expanded = !expanded },
@@ -196,12 +200,12 @@ private fun PlaylistHeader(d: PlaylistDetails, items: List<VideoItem>, shuffling
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = onPlay, enabled = items.isNotEmpty(), modifier = Modifier.weight(1f), shape = RoundedCornerShape(20.dp)) {
-                Icon(Icons.Filled.PlayArrow, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("Play all")
+                Icon(Icons.Filled.PlayArrow, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ArText("Play all")
             }
             FilledTonalButton(onClick = onShuffle, enabled = items.isNotEmpty() && !shuffling, modifier = Modifier.weight(1f), shape = RoundedCornerShape(20.dp)) {
                 if (shuffling) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Outlined.Shuffle, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp)); Text("Shuffle")
+                Spacer(Modifier.width(6.dp)); ArText("Shuffle")
             }
         }
     }

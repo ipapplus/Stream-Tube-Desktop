@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.downloads
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
@@ -143,10 +147,10 @@ fun DownloadsScreen() {
     confirmDelete?.let { d ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text(if (d.status == DownloadEntity.DONE) "Delete download?" else "Cancel download?") },
-            text = { Text("\"${d.title}\" will be removed from this device.") },
-            confirmButton = { TextButton(onClick = { confirmDelete = null; scope.launch { c.downloads.delete(d) } }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Keep") } },
+            title = { ArText(if (d.status == DownloadEntity.DONE) "Delete download?" else "Cancel download?") },
+            text = { ArText("\"${d.title}\" will be removed from this device.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = null; scope.launch { c.downloads.delete(d) } }) { ArText("Delete") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { ArText("Keep") } },
         )
     }
 }
@@ -175,16 +179,16 @@ private fun DownloadRow(
                 Icon(if (failed) Icons.Outlined.ErrorOutline else Icons.Outlined.Download, null, tint = Color.White)
             } else {
                 Box(Modifier.align(Alignment.BottomEnd).padding(4.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
-                    if (d.audioOnly) Icon(Icons.Outlined.Headphones, "Audio", tint = Color.White, modifier = Modifier.size(14.dp))
-                    else Text(Format.duration(d.durationSec), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                    if (d.audioOnly) Icon(Icons.Outlined.Headphones, tr("Audio"), tint = Color.White, modifier = Modifier.size(14.dp))
+                    else ArText(Format.duration(d.durationSec), color = Color.White, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(d.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ArText(d.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
-            Text(d.channelName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            ArText(d.channelName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Spacer(Modifier.height(4.dp))
             AnimatedContent(d.status, label = "status") { st ->
                 Column {
@@ -192,7 +196,7 @@ private fun DownloadRow(
                         if (st == DownloadEntity.RUNNING) LinearProgressIndicator(progress = { d.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
                         else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp))
                     }
-                    Text(
+                    ArText(
                         statusText(d), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (failed) FontWeight.Medium else FontWeight.Normal,
@@ -201,15 +205,15 @@ private fun DownloadRow(
             }
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More", Modifier.size(20.dp)) }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("More"), Modifier.size(20.dp)) }
             DropdownMenu(menu, { menu = false }) {
                 if (done) {
-                    DropdownMenuItem({ Text("Play") }, { menu = false; onOpen() }, leadingIcon = { Icon(Icons.Outlined.PlayArrow, null) })
-                    DropdownMenuItem({ Text("Open with…") }, { menu = false; onOpenExternally() }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) })
-                    DropdownMenuItem({ Text("Share file") }, { menu = false; onShare() }, leadingIcon = { Icon(Icons.Outlined.Share, null) })
+                    DropdownMenuItem({ ArText("Play") }, { menu = false; onOpen() }, leadingIcon = { Icon(Icons.Outlined.PlayArrow, null) })
+                    DropdownMenuItem({ ArText("Open with…") }, { menu = false; onOpenExternally() }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) })
+                    DropdownMenuItem({ ArText("Share file") }, { menu = false; onShare() }, leadingIcon = { Icon(Icons.Outlined.Share, null) })
                 }
-                if (failed) DropdownMenuItem({ Text("Retry") }, { menu = false; onRetry() }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) })
-                DropdownMenuItem({ Text(if (done || failed) "Delete" else "Cancel") }, { menu = false; onDelete() }, leadingIcon = { Icon(Icons.Outlined.Delete, null) })
+                if (failed) DropdownMenuItem({ ArText("Retry") }, { menu = false; onRetry() }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) })
+                DropdownMenuItem({ ArText(if (done || failed) "Delete" else "Cancel") }, { menu = false; onDelete() }, leadingIcon = { Icon(Icons.Outlined.Delete, null) })
             }
         }
     }

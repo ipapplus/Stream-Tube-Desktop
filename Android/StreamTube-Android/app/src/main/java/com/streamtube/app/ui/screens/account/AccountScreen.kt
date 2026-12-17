@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.account
 
+import com.streamtube.app.ui.ArText
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -127,15 +129,15 @@ fun AccountScreen(onWebSignIn: () -> Unit) {
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text("Sign out?") },
-            text = { Text("Stream Tube forgets your account on this device and asks Google to revoke its access. Your local subscriptions, playlists and history stay.") },
+            title = { ArText("Sign out?") },
+            text = { ArText("Stream Tube forgets your account on this device and asks Google to revoke its access. Your local subscriptions, playlists and history stay.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmSignOut = false
                     scope.launch { c.account.disconnectWeb(); c.account.signOutTv(); actions.toast("Signed out") }
-                }) { Text("Sign out") }
+                }) { ArText("Sign out") }
             },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { ArText("Cancel") } },
         )
     }
 }
@@ -150,18 +152,18 @@ private fun SignedOut(onWebSignIn: () -> Unit, onCode: () -> Unit, busy: Boolean
         Spacer(Modifier.height(20.dp))
         AppLogo()
         Spacer(Modifier.height(8.dp))
-        Text(
+        ArText(
             "Sign in to like and dislike, subscribe, comment and reply, and get your own recommendations.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(28.dp))
         Button(onClick = onWebSignIn, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(24.dp)) {
-            Icon(Icons.Outlined.Language, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text("Sign in with Google")
+            Icon(Icons.Outlined.Language, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); ArText("Sign in with Google")
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = onCode, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(24.dp)) {
             if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Outlined.Tv, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp)); Text("Sign in with a code")
+            Spacer(Modifier.width(10.dp)); ArText("Sign in with a code")
         }
         Spacer(Modifier.height(28.dp))
         PrivacyNote()
@@ -176,7 +178,7 @@ private fun PrivacyNote() {
     ) {
         Icon(Icons.Outlined.Lock, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
-        Text(
+        ArText(
             "You type your password only on Google's own page; Stream Tube never sees it. What it keeps is encrypted with this device's hardware key store, " +
                 "is never backed up or shared, and is only sent to YouTube and Google over HTTPS. Signing out revokes it.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -215,9 +217,9 @@ private fun CodeSignIn(dc: DeviceCode, onCancel: () -> Unit, onApproved: (Accoun
     }
 
     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Sign in with a code", style = MaterialTheme.typography.headlineSmall)
+        ArText("Sign in with a code", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(8.dp))
-        Text(
+        ArText(
             "On your phone or computer, go to youtube.com/activate, sign in, and enter this code:",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
@@ -226,30 +228,30 @@ private fun CodeSignIn(dc: DeviceCode, onCancel: () -> Unit, onApproved: (Accoun
             Modifier.clip(RoundedCornerShape(16.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                 .clickable { copy(context, dc.userCode); actions.toast("Code copied") }.padding(horizontal = 28.dp, vertical = 18.dp),
         ) {
-            Text(dc.userCode, fontFamily = FontFamily.Monospace, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+            ArText(dc.userCode, fontFamily = FontFamily.Monospace, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
         }
         Spacer(Modifier.height(12.dp))
         LinearProgressIndicator(progress = { left }, modifier = Modifier.width(180.dp).clip(CircleShape))
         Spacer(Modifier.height(24.dp))
         Button(onClick = { copy(context, dc.userCode); actions.openUrl(dc.activateUrl) }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(24.dp)) {
-            Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text("Open youtube.com/activate")
+            Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); ArText("Open youtube.com/activate")
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = { copy(context, dc.userCode); actions.toast("Code copied") }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(24.dp)) {
-            Icon(Icons.Outlined.ContentCopy, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text("Copy code")
+            Icon(Icons.Outlined.ContentCopy, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); ArText("Copy code")
         }
         Spacer(Modifier.height(24.dp))
         if (error == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("Waiting for you to approve…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ArText("Waiting for you to approve…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onRestart) { Text("Get a new code") }
+            ArText(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onRestart) { ArText("Get a new code") }
         }
-        TextButton(onClick = onCancel) { Text("Cancel") }
+        TextButton(onClick = onCancel) { ArText("Cancel") }
     }
 }
 
@@ -269,8 +271,8 @@ private fun SignedIn(
             Avatar(main.avatar, 64.dp)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(main.name, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                main.handle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                ArText(main.name, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                main.handle?.let { ArText(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -290,7 +292,7 @@ private fun SignedIn(
         Spacer(Modifier.height(12.dp))
         TextButton(onClick = onSignOutAll, modifier = Modifier.padding(horizontal = 12.dp)) {
             Icon(Icons.AutoMirrored.Outlined.Logout, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
-            Spacer(Modifier.width(10.dp)); Text("Sign out", color = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.width(10.dp)); ArText("Sign out", color = MaterialTheme.colorScheme.error)
         }
     }
 }
@@ -300,10 +302,10 @@ private fun SessionRow(icon: ImageVector, title: String, summary: String, action
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ArText(title, style = MaterialTheme.typography.titleMedium)
+            ArText(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton(onClick = onAction) { Text(action) }
+        TextButton(onClick = onAction) { ArText(action) }
     }
 }
 

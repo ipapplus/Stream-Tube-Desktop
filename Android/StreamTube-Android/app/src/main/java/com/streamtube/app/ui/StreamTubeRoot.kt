@@ -176,7 +176,7 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                 override fun showVideoMenu(video: VideoItem, playlistId: Long?, fromHistory: Boolean) { menuFor = MenuTarget(video, playlistId, fromHistory) }
                 override fun share(title: String, url: String) {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url).putExtra(Intent.EXTRA_SUBJECT, title)
-                    context.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    context.startActivity(Intent.createChooser(send, tr("Share")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
                 override fun openUrl(url: String) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -184,7 +184,7 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                 override fun toast(message: String, actionLabel: String?, action: (() -> Unit)?) {
                     scope.launch {
                         snackbar.currentSnackbarData?.dismiss()
-                        val r = snackbar.showSnackbar(message, actionLabel, duration = SnackbarDuration.Short)
+                        val r = snackbar.showSnackbar(tr(message), actionLabel?.let { tr(it) }, duration = SnackbarDuration.Short)
                         if (r == SnackbarResult.ActionPerformed) action?.invoke()
                     }
                 }
@@ -375,8 +375,8 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                         containerColor = MaterialTheme.colorScheme.inverseSurface,
                         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                         modifier = Modifier.padding(horizontal = 12.dp),
-                        action = data.visuals.actionLabel?.let { label -> { TextButton(onClick = { data.performAction() }) { Text(label, color = MaterialTheme.colorScheme.secondary) } } },
-                    ) { Text(data.visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                        action = data.visuals.actionLabel?.let { label -> { TextButton(onClick = { data.performAction() }) { ArText(label, color = MaterialTheme.colorScheme.secondary) } } },
+                    ) { ArText(data.visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 }
             }
 
@@ -420,14 +420,14 @@ private fun AppUpdateDialog(
     }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { if (state !is com.streamtube.app.data.update.UpdateState.Downloading) onDismiss() },
-        title = { Text(title) },
+        title = { ArText(title) },
         text = {
             Column {
                 if (release != null) {
-                    Text("Stream Tube ${release.version} is available.", style = MaterialTheme.typography.bodyMedium)
+                    ArText("Stream Tube ${release.version} is available.", style = MaterialTheme.typography.bodyMedium)
                     if (release.notes.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(
+                        ArText(
                             release.notes.take(400),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -443,11 +443,11 @@ private fun AppUpdateDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text("${(state.progress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                    ArText("${(state.progress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
                 }
                 if (state is com.streamtube.app.data.update.UpdateState.Error) {
                     Spacer(Modifier.height(8.dp))
-                    Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    ArText(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(
@@ -456,24 +456,24 @@ private fun AppUpdateDialog(
                 ) {
                     androidx.compose.material3.Checkbox(checked = deleteAfterInstall, onCheckedChange = onToggleDeleteAfterInstall)
                     Spacer(Modifier.size(6.dp))
-                    Text("Delete APK after installation", style = MaterialTheme.typography.bodySmall)
+                    ArText("Delete APK after installation", style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
         confirmButton = {
             when (state) {
                 is com.streamtube.app.data.update.UpdateState.Available ->
-                    TextButton(onClick = { onUpdate(state.release) }) { Text("Update") }
+                    TextButton(onClick = { onUpdate(state.release) }) { ArText("Update") }
                 is com.streamtube.app.data.update.UpdateState.ReadyToInstall ->
-                    TextButton(onClick = { onInstall(state.file) }) { Text("Install") }
+                    TextButton(onClick = { onInstall(state.file) }) { ArText("Install") }
                 is com.streamtube.app.data.update.UpdateState.Error ->
-                    state.release?.let { rel -> TextButton(onClick = { onUpdate(rel) }) { Text("Retry") } }
+                    state.release?.let { rel -> TextButton(onClick = { onUpdate(rel) }) { ArText("Retry") } }
                 else -> {}
             }
         },
         dismissButton = {
             if (state !is com.streamtube.app.data.update.UpdateState.Downloading) {
-                TextButton(onClick = onDismiss) { Text("Update later") }
+                TextButton(onClick = onDismiss) { ArText("Update later") }
             }
         },
     )
@@ -489,7 +489,7 @@ private fun BottomItem(tab: Tab, selected: Boolean, showLabel: Boolean, modifier
         androidx.compose.animation.Crossfade(selected, label = "navIcon") { sel ->
             Icon(if (sel) tab.iconSelected else tab.icon, stringResource(tab.label), Modifier.size(if (showLabel) 24.dp else 26.dp))
         }
-        if (showLabel) Text(stringResource(tab.label), fontSize = 10.sp, lineHeight = 14.sp, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        if (showLabel) ArText(stringResource(tab.label), fontSize = 10.sp, lineHeight = 14.sp, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 

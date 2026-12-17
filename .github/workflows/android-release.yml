@@ -10,6 +10,8 @@ name: Android release
 on:
   push:
     tags: ["android-v*"]
+    branches: ["main"]
+    paths: ["Android/**", ".github/workflows/android-release.yml", ".github/workflows/android.yml"]
 
 permissions:
   contents: read
@@ -28,10 +30,10 @@ jobs:
       - name: Tag matches versionName
         id: v
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: android-v${{ needs.check.outputs.version }}
         run: |
           version=$(grep -m1 'versionName' Android/StreamTube-Android/app/build.gradle.kts | cut -d'"' -f2)
-          if [ "$TAG" != "android-v$version" ]; then
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "$TAG" != "android-v$version" ]; then
             echo "::error::tag $TAG does not match versionName ($version)"
             exit 1
           fi
@@ -73,11 +75,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: android-v${{ needs.check.outputs.version }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           notes="Android/RELEASE_NOTES.md"
-          args=(--title "Stream Tube for Android $VERSION" --verify-tag --latest=false)
+          args=(--title "Stream Tube for Android $VERSION" --target "${{ github.sha }}" --latest=false)
           if [ -f "$notes" ]; then args+=(--notes-file "$notes"); else args+=(--generate-notes); fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber

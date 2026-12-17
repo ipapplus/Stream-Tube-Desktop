@@ -22,8 +22,8 @@ android {
         applicationId = "com.streamtube.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.2.3"
+        versionCode = 8
+        versionName = "1.2.4"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -53,7 +53,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            val hasReleaseKey = signingConfigs.getByName("release").storeFile != null
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 

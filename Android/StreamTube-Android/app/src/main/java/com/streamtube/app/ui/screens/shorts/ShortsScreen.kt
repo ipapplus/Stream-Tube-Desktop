@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.shorts
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -307,10 +311,10 @@ fun ShortsScreen(session: ShortsSession?) {
             }
         }
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (session != null) IconButton(onClick = { actions.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
-            else Text("Shorts", color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 12.dp))
+            if (session != null) IconButton(onClick = { actions.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back"), tint = Color.White) }
+            else ArText("Shorts", color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 12.dp))
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { actions.openSearch() }) { Icon(Icons.Outlined.Search, "Search", tint = Color.White) }
+            IconButton(onClick = { actions.openSearch() }) { Icon(Icons.Outlined.Search, tr("Search"), tint = Color.White) }
         }
         ShortsSheet(commentsFor, onDismiss = { commentsFor = null }) { v -> ShortsComments(c, v) { commentsFor = null } }
         ShortsSheet(descriptionFor, onDismiss = { descriptionFor = null }) { v -> ShortsDescription(c, v) { descriptionFor = null } }
@@ -437,7 +441,7 @@ private fun ShortPage(video: VideoItem, active: Boolean, shorts: ShortsPlayer, o
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(Format.speed(settings.holdSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                ArText(Format.speed(settings.holdSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp))
             }
         }
@@ -446,7 +450,7 @@ private fun ShortPage(video: VideoItem, active: Boolean, shorts: ShortsPlayer, o
                 Icon(tapIcon ?: Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(44.dp))
             }
         }
-        if (failed != null) Text(failed!!, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(32.dp))
+        if (failed != null) ArText(failed!!, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(32.dp))
         Box(Modifier.fillMaxWidth().height(260.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))))
 
         // Right action rail.
@@ -475,7 +479,7 @@ private fun ShortPage(video: VideoItem, active: Boolean, shorts: ShortsPlayer, o
                 ) {
                     Avatar(details?.channelAvatar ?: video.channelAvatar, 34.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("@" + chName.replace(" ", ""), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ArText("@" + chName.replace(" ", ""), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(10.dp))
                 details?.let { d ->
@@ -486,7 +490,7 @@ private fun ShortPage(video: VideoItem, active: Boolean, shorts: ShortsPlayer, o
             }
             Spacer(Modifier.height(10.dp))
             // Like YouTube's, the title opens the Short's description.
-            Text(
+            ArText(
                 details?.title ?: video.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { onDescription(details?.toVideoItem()?.copy(isShort = true) ?: video) }.padding(vertical = 2.dp),
             )
@@ -580,7 +584,7 @@ private fun RailButton(icon: ImageVector, label: String, active: Boolean = false
         Surface(shape = CircleShape, color = if (active) Color.White else Color.Black.copy(alpha = 0.3f), modifier = Modifier.size(40.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) {
             Box(contentAlignment = Alignment.Center) { Icon(icon, label, tint = if (active) Color.Black else Color.White, modifier = Modifier.size(22.dp)) }
         }
-        if (label.isNotEmpty()) Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        if (label.isNotEmpty()) ArText(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 

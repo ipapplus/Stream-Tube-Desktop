@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.library
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -63,12 +67,12 @@ fun ChannelsScreen() {
 
     Column(Modifier.fillMaxSize()) {
         BackTopBar("Subscriptions", subs?.let { "${it.size} channels" }) {
-            IconButton(onClick = { actions.openSettings("backup") }) { Icon(Icons.Outlined.FileUpload, "Import or export") }
+            IconButton(onClick = { actions.openSettings("backup") }) { Icon(Icons.Outlined.FileUpload, tr("Import or export")) }
             Box {
-                IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, "Sort") }
+                IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, tr("Sort")) }
                 DropdownMenu(sortMenu, { sortMenu = false }) {
                     sorts.forEachIndexed { i, label ->
-                        DropdownMenuItem({ Text(label) }, { sort = i; sortMenu = false }, leadingIcon = { RadioButton(sort == i, null) })
+                        DropdownMenuItem({ ArText(label) }, { sort = i; sortMenu = false }, leadingIcon = { RadioButton(sort == i, null) })
                     }
                 }
             }
@@ -80,7 +84,7 @@ fun ChannelsScreen() {
             Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) Text("Search subscriptions", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (query.isEmpty()) ArText("Search subscriptions", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 BasicTextField(
                     query, { query = it }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -113,7 +117,7 @@ fun ChannelsScreen() {
                     ) {
                         Avatar(s.avatar, 44.dp)
                         Spacer(Modifier.width(14.dp))
-                        Text(s.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        ArText(s.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
                         SubscribeButton(true, {
                             scope.launch { c.library.unsubscribe(s.channelUrl) }

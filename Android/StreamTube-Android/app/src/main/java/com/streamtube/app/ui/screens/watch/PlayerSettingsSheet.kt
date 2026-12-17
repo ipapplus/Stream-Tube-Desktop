@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.watch
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -124,7 +128,7 @@ fun PlayerSettingsSheet(
                         Header("Playback speed", isLandscape) { page = Page.Main }
                         var custom by remember { mutableFloatStateOf(state.speed) }
                         Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                            Text(Format.speed(custom), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+                            ArText(Format.speed(custom), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.align(Alignment.CenterHorizontally))
                             Slider(value = custom, onValueChange = { custom = (Math.round(it * 20) / 20f) }, valueRange = 0.25f..4f, onValueChangeFinished = { manager.setSpeed(custom) })
                         }
                         listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 3f).forEach { s ->
@@ -155,9 +159,9 @@ fun PlayerSettingsSheet(
 @Composable
 private fun Header(title: String, compact: Boolean = false, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onBack).padding(horizontal = 16.dp, vertical = if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back"))
         Spacer(Modifier.width(20.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        ArText(title, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -166,8 +170,8 @@ private fun MenuRow(icon: ImageVector, title: String, value: String, compact: Bo
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null)
         Spacer(Modifier.width(20.dp))
-        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        ArText(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        ArText(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -177,7 +181,7 @@ private fun ToggleRow(icon: ImageVector, title: String, checked: Boolean, compac
     Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = if (compact) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null)
         Spacer(Modifier.width(20.dp))
-        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        ArText(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange, modifier = if (compact) Modifier.scale(0.8f) else Modifier)
     }
 }
@@ -187,10 +191,10 @@ private fun Choice(title: String, badge: String?, selected: Boolean, compact: Bo
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Check, null, Modifier.size(22.dp), tint = if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
         Spacer(Modifier.width(20.dp))
-        Text(title, style = MaterialTheme.typography.bodyLarge)
+        ArText(title, style = MaterialTheme.typography.bodyLarge)
         if (badge != null) {
             Spacer(Modifier.width(6.dp))
-            Text(badge, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            ArText(badge, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

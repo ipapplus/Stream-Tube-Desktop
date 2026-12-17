@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.comments
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -171,13 +175,13 @@ fun CommentsSection(
         Box(Modifier.weight(1f)) {
             when {
                 state.disabled -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Comments are turned off.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ArText("Comments are turned off.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 state.loading && state.items.isEmpty() -> Column { repeat(6) { CommentSkeleton() } }
                 state.error != null && state.items.isEmpty() -> ErrorState(state.error!!, onRetry = { ctrl.load(refresh = true) })
                 state.sort == CommentSort.Timed && progress != null -> TimedList(state, progress, row, listState)
                 state.items.isEmpty() && state.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No comments yet. Start the conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ArText("No comments yet. Start the conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
                     items(state.items, key = { it.id }) { c ->
@@ -223,17 +227,17 @@ fun CommentsSection(
     deleting?.let { c ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete comment?") },
-            text = { Text("Delete your comment permanently?") },
+            title = { ArText("Delete comment?") },
+            text = { ArText("Delete your comment permanently?") },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = null
                     scope.launch {
                         try { ctrl.delete(c); actions.toast("Comment deleted") } catch (e: Exception) { actions.toast(describe(e)) }
                     }
-                }) { Text("Delete") }
+                }) { ArText("Delete") }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { ArText("Cancel") } },
         )
     }
 }
@@ -258,7 +262,7 @@ private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        ArText(
             label, style = MaterialTheme.typography.labelLarge,
             color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
         )
@@ -276,7 +280,7 @@ private fun TimedList(state: CommentsUi, progress: StateFlow<Progress>, row: Com
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Schedule, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(8.dp))
-                Text(
+                ArText(
                     if (state.timedLoading) "Finding comments with timestamps…" else "${state.timed.size} comments mention a moment. They appear as the video reaches it.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                 )
@@ -284,7 +288,7 @@ private fun TimedList(state: CommentsUi, progress: StateFlow<Progress>, row: Com
             }
         }
         if (shown.isEmpty() && !state.timedLoading) item(key = "timed-empty") {
-            Text(
+            ArText(
                 if (state.timed.isEmpty()) "No comments mention a time in this video." else "Keep watching: the first one comes at ${Format.position(state.timed.first().first * 1000)}.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp),
             )
@@ -295,7 +299,7 @@ private fun TimedList(state: CommentsUi, progress: StateFlow<Progress>, row: Com
                     Modifier.padding(start = 56.dp, top = 6.dp).clip(RoundedCornerShape(4.dp))
                         .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f))
                         .clickable(enabled = row.onSeek != null) { row.onSeek?.invoke(t * 1000) }.padding(horizontal = 6.dp, vertical = 2.dp),
-                ) { Text(Format.position(t * 1000), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
+                ) { ArText(Format.position(t * 1000), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
                 CommentRow(c, row)
             }
         }
@@ -316,13 +320,13 @@ private fun RepliesBlock(c: WebComment, rs: RepliesUi?, ctrl: CommentsController
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(6.dp))
-                        Text(if (n.isNotEmpty()) "$n ${if (n == "1") "reply" else "replies"}" else "Replies", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        ArText(if (n.isNotEmpty()) "$n ${if (n == "1") "reply" else "replies"}" else "Replies", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 else -> {
-                    if (rs.error != null) TextButton(onClick = { ctrl.loadReplies(c) }) { Text("Couldn't load replies. Retry") }
-                    if (rs.next != null) TextButton(onClick = { ctrl.loadReplies(c) }) { Text("Show more replies", fontWeight = FontWeight.SemiBold) }
-                    if (rs.items.isNotEmpty() && c.repliesToken != null) TextButton(onClick = { ctrl.collapseReplies(c) }) { Icon(Icons.Rounded.KeyboardArrowUp, null); Text("Hide replies") }
+                    if (rs.error != null) TextButton(onClick = { ctrl.loadReplies(c) }) { ArText("Couldn't load replies. Retry") }
+                    if (rs.next != null) TextButton(onClick = { ctrl.loadReplies(c) }) { ArText("Show more replies", fontWeight = FontWeight.SemiBold) }
+                    if (rs.items.isNotEmpty() && c.repliesToken != null) TextButton(onClick = { ctrl.collapseReplies(c) }) { Icon(Icons.Rounded.KeyboardArrowUp, null); ArText("Hide replies") }
                 }
             }
         }
@@ -344,21 +348,21 @@ private fun CommentRow(c: WebComment, row: CommentRowActions, small: Boolean = f
         Column(Modifier.weight(1f)) {
             if (c.pinned) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.PushPin, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(" Pinned", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ArText(" Pinned", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val authorMod = if (c.isCreator) Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)).padding(horizontal = 6.dp) else Modifier
-                Text(
+                ArText(
                     c.author, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = if (c.isCreator) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = authorMod.weight(1f, fill = false),
                 )
                 if (c.verified) VerifiedBadge()
-                if (c.published.isNotEmpty()) Text(" • " + c.published, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                if (c.published.isNotEmpty()) ArText(" • " + c.published, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             Spacer(Modifier.height(2.dp))
             if (c.text.isNotEmpty()) {
-                Text(
+                ArText(
                     rememberRichText(c.text, false, row.onLink), style = MaterialTheme.typography.bodyMedium,
                     maxLines = if (expanded) Int.MAX_VALUE else 5, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.animateContentSize().clickable { expanded = !expanded },
@@ -374,7 +378,7 @@ private fun CommentRow(c: WebComment, row: CommentRowActions, small: Boolean = f
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                 ReactButton(if (c.liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, "Like", c.liked) { row.onLike(c) }
-                if (c.likes.isNotBlank()) Text(c.likes, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (c.likes.isNotBlank()) ArText(c.likes, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(4.dp))
                 ReactButton(if (disliked) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown, "Dislike", disliked) {
                     // YouTube keeps comment dislikes private; like the official app, it only shows on your side.
@@ -390,19 +394,19 @@ private fun CommentRow(c: WebComment, row: CommentRowActions, small: Boolean = f
             }
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Comment actions", Modifier.size(18.dp)) }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Comment actions"), Modifier.size(18.dp)) }
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem({ Text("Reply") }, leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null) }, onClick = { menu = false; row.onReply(c) })
-                if (mine && c.edit != null) DropdownMenuItem({ Text("Edit") }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { menu = false; row.onEdit(c) })
-                if (mine && c.deleteActions.isNotEmpty()) DropdownMenuItem({ Text("Delete") }, leadingIcon = { Icon(Icons.Outlined.Delete, null) }, onClick = { menu = false; row.onDelete(c) })
-                DropdownMenuItem({ Text("Copy text") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = {
+                DropdownMenuItem({ ArText("Reply") }, leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null) }, onClick = { menu = false; row.onReply(c) })
+                if (mine && c.edit != null) DropdownMenuItem({ ArText("Edit") }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { menu = false; row.onEdit(c) })
+                if (mine && c.deleteActions.isNotEmpty()) DropdownMenuItem({ ArText("Delete") }, leadingIcon = { Icon(Icons.Outlined.Delete, null) }, onClick = { menu = false; row.onDelete(c) })
+                DropdownMenuItem({ ArText("Copy text") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = {
                     menu = false
                     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Comment", c.text))
                     actions.toast("Copied")
                 })
-                if (channelUrl != null) DropdownMenuItem({ Text("Go to channel") }, leadingIcon = { Icon(Icons.Outlined.Person, null) }, onClick = { menu = false; actions.openChannel(channelUrl, c.author) })
+                if (channelUrl != null) DropdownMenuItem({ ArText("Go to channel") }, leadingIcon = { Icon(Icons.Outlined.Person, null) }, onClick = { menu = false; actions.openChannel(channelUrl, c.author) })
                 if (mine && c.edit == null && c.deleteActions.isEmpty()) {
-                    DropdownMenuItem({ Text("Edit or delete after refreshing", color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
+                    DropdownMenuItem({ ArText("Edit or delete after refreshing", color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
                 }
             }
         }
@@ -428,7 +432,7 @@ private fun Composer(
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).navigationBarsPadding().imePadding()) {
         AnimatedVisibility(draft !is Draft.New, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                ArText(
                     when (draft) {
                         is Draft.Reply -> "Replying to ${draft.to.author}"
                         is Draft.Edit -> "Editing your comment"
@@ -437,14 +441,14 @@ private fun Composer(
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                IconButton(onClick = onCancel, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.Close, "Cancel", Modifier.size(18.dp)) }
+                IconButton(onClick = onCancel, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.Close, tr("Cancel"), Modifier.size(18.dp)) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(me?.avatar, 28.dp)
             Spacer(Modifier.width(10.dp))
             if (!signedIn || !canComment) {
-                Text(
+                ArText(
                     if (!signedIn) "Sign in to add a comment" else "Connect your Google session in Account to comment",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable(onClick = onSignIn).padding(vertical = 10.dp, horizontal = 4.dp),
@@ -453,7 +457,7 @@ private fun Composer(
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(StreamTubeTheme.extra.chip).padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
-                    if (text.isEmpty()) Text(if (draft is Draft.Reply) "Add a reply…" else "Add a comment…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    if (text.isEmpty()) ArText(if (draft is Draft.Reply) "Add a reply…" else "Add a comment…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     BasicTextField(
                         text, { if (it.length <= 10_000) onText(it) },
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -464,7 +468,7 @@ private fun Composer(
                 Spacer(Modifier.width(4.dp))
                 IconButton(onClick = { keyboard?.hide(); onSend() }, enabled = text.isNotBlank() && !sending) {
                     if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.AutoMirrored.Filled.Send, "Send", tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    else Icon(Icons.AutoMirrored.Filled.Send, tr("Send"), tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -474,7 +478,7 @@ private fun Composer(
 @Composable
 private fun CreatorHeartBadge(avatarUrl: String?) {
     if (avatarUrl.isNullOrBlank()) {
-        Icon(Icons.Filled.Favorite, "Hearted by creator", Modifier.size(16.dp), tint = Color(0xFFFF3B5C))
+        Icon(Icons.Filled.Favorite, tr("Hearted by creator"), Modifier.size(16.dp), tint = Color(0xFFFF3B5C))
         return
     }
     Box(Modifier.size(width = 22.dp, height = 20.dp)) {
@@ -488,7 +492,7 @@ private fun CreatorHeartBadge(avatarUrl: String?) {
                 .padding(1.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Favorite, "Hearted by creator", Modifier.size(9.dp), tint = Color(0xFFFF0033))
+            Icon(Icons.Filled.Favorite, tr("Hearted by creator"), Modifier.size(9.dp), tint = Color(0xFFFF0033))
         }
     }
 }

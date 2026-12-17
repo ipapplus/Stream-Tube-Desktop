@@ -19,16 +19,28 @@ object Format {
         }
     }
 
+    private val arabic: Boolean get() = Locale.getDefault().language == "ar"
+
     fun views(n: Long): String = when {
         n < 0 -> ""
+        arabic && n == 1L -> "مشاهدة واحدة"
+        arabic && n == 2L -> "مشاهدتان"
+        arabic -> compact(n) + " مشاهدة"
         n == 1L -> "1 view"
         else -> compact(n) + " views"
     }
 
-    fun watching(n: Long): String = if (n < 0) "" else compact(n) + " watching"
+    fun watching(n: Long): String = when {
+        n < 0 -> ""
+        arabic -> compact(n) + " يشاهد الآن"
+        else -> compact(n) + " watching"
+    }
 
     fun subscribers(n: Long): String = when {
         n < 0 -> ""
+        arabic && n == 1L -> "مشترك واحد"
+        arabic && n == 2L -> "مشتركان"
+        arabic -> compact(n) + " مشترك"
         n == 1L -> "1 subscriber"
         else -> compact(n) + " subscribers"
     }
@@ -47,10 +59,26 @@ object Format {
     fun relative(epochMs: Long?, now: Long = System.currentTimeMillis()): String {
         if (epochMs == null || epochMs <= 0) return ""
         val diff = (now - epochMs) / 1000
-        if (diff < 0) return "Upcoming"
-        fun plural(v: Long, unit: String) = if (v == 1L) "1 $unit ago" else "$v ${unit}s ago"
+        if (diff < 0) return if (arabic) "قادم" else "Upcoming"
+        fun plural(v: Long, unit: String): String {
+            if (!arabic) return if (v == 1L) "1 $unit ago" else "$v ${unit}s ago"
+            val (one, two, few, many) = when (unit) {
+                "minute" -> listOf("دقيقة", "دقيقتين", "دقائق", "دقيقة")
+                "hour" -> listOf("ساعة", "ساعتين", "ساعات", "ساعة")
+                "day" -> listOf("يوم", "يومين", "أيام", "يومًا")
+                "week" -> listOf("أسبوع", "أسبوعين", "أسابيع", "أسبوعًا")
+                "month" -> listOf("شهر", "شهرين", "أشهر", "شهرًا")
+                else -> listOf("سنة", "سنتين", "سنوات", "سنة")
+            }
+            return when {
+                v == 1L -> "قبل $one"
+                v == 2L -> "قبل $two"
+                v in 3..10 -> "قبل $v $few"
+                else -> "قبل $v $many"
+            }
+        }
         return when {
-            diff < 60 -> "Just now"
+            diff < 60 -> if (arabic) "الآن" else "Just now"
             diff < 3600 -> plural(diff / 60, "minute")
             diff < 86_400 -> plural(diff / 3600, "hour")
             diff < 7 * 86_400 -> plural(diff / 86_400, "day")

@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.watch
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -150,12 +152,12 @@ fun ScrubPreview(
             Box(Modifier.height(6.dp))
         }
         if (chapter != null) {
-            Text(
+            ArText(
                 chapter.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp),
             )
         }
-        Text(Format.position(scrubMs), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        ArText(Format.position(scrubMs), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

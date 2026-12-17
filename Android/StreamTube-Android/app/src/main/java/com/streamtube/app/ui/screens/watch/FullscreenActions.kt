@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.watch
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +85,6 @@ private fun FsButton(icon: ImageVector, label: String, selected: Boolean = false
     ) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp).graphicsLayer { if (mirrorIcon) scaleX = -1f })
         Spacer(Modifier.width(6.dp))
-        Text(label, color = fg, fontSize = 13.sp, maxLines = 1)
+        ArText(label, color = fg, fontSize = 13.sp, maxLines = 1)
     }
 }

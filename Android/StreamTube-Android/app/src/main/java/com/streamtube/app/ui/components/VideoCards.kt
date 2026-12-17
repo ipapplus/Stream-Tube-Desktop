@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.components
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -112,7 +116,7 @@ fun VideoThumbnail(
                         Icon(Icons.Filled.Sensors, null, Modifier.size(12.dp), tint = Color.White)
                         Spacer(Modifier.width(3.dp))
                     }
-                    Text(badge, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp)
+                    ArText(badge, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp)
                 }
             }
         }
@@ -187,14 +191,14 @@ fun VideoCard(
                 Spacer(Modifier.width(6.dp))
             }
             Column(Modifier.weight(1f).padding(top = 7.dp)) {
-                Text(
+                ArText(
                     branding.title ?: video.title,
                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 21.sp),
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    ArText(
                         metaLine(video, s.hideViewCounts, includeChannel = true),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -203,7 +207,7 @@ fun VideoCard(
                 }
             }
             IconButton(onClick = { actions.showVideoMenu(video) }, modifier = Modifier.offset(y = (-8).dp)) {
-                Icon(Icons.Filled.MoreVert, "More", Modifier.size(20.dp))
+                Icon(Icons.Filled.MoreVert, tr("More"), Modifier.size(20.dp))
             }
         }
     }
@@ -244,21 +248,21 @@ fun VideoRow(
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            ArText(
                 branding.title ?: video.title,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(4.dp))
-            Text(
+            ArText(
                 video.channelName, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             val meta = metaLine(video, s.hideViewCounts, includeChannel = false)
-            if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (meta.isNotBlank()) ArText(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         IconButton(onClick = { actions.showVideoMenu(video, playlistId, fromHistory) }, modifier = Modifier.offset(y = (-6).dp)) {
-            Icon(Icons.Filled.MoreVert, "More", Modifier.size(20.dp))
+            Icon(Icons.Filled.MoreVert, tr("More"), Modifier.size(20.dp))
         }
     }
 }
@@ -282,9 +286,9 @@ fun ShortCard(video: VideoItem, list: List<VideoItem>, modifier: Modifier = Modi
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
         Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
-            Text(branding.title ?: video.title, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ArText(branding.title ?: video.title, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!s.hideViewCounts && video.viewCount >= 0) {
-                Text(Format.views(video.viewCount), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                ArText(Format.views(video.viewCount), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -303,14 +307,14 @@ fun ChannelRow(channel: ChannelItem, modifier: Modifier = Modifier, subscribed: 
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(channel.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                ArText(channel.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                 if (channel.verified) VerifiedBadge()
             }
             val meta = Format.meta(
                 if (s.hideSubscriberCounts) null else Format.subscribers(channel.subscribers),
                 channel.videoCount.takeIf { it > 0 }?.let { "$it videos" },
             )
-            if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (meta.isNotBlank()) ArText(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (subscribed != null && onToggleSubscribe != null) {
                 Spacer(Modifier.height(8.dp))
                 SubscribeButton(subscribed, onToggleSubscribe, compact = true)
@@ -322,7 +326,7 @@ fun ChannelRow(channel: ChannelItem, modifier: Modifier = Modifier, subscribed: 
 @Composable
 fun VerifiedBadge() {
     Spacer(Modifier.width(4.dp))
-    Icon(Icons.Filled.CheckCircle, "Verified", Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Icon(Icons.Filled.CheckCircle, tr("Verified"), Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -335,9 +339,9 @@ fun PlaylistRow(playlist: PlaylistItem, modifier: Modifier = Modifier) {
         PlaylistThumb(playlist.thumbnail, playlist.count, Modifier.width(168.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ArText(playlist.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(
+            ArText(
                 Format.meta(playlist.uploader.ifBlank { null }, if (playlist.isMix) "Mix" else "Playlist"),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
             )
@@ -359,7 +363,7 @@ fun PlaylistThumb(url: String?, count: Long, modifier: Modifier = Modifier, shap
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, Modifier.size(14.dp), tint = Color.White)
-                if (count >= 0) { Spacer(Modifier.width(2.dp)); Text("$count", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+                if (count >= 0) { Spacer(Modifier.width(2.dp)); ArText("$count", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
             }
         }
     }
@@ -372,7 +376,7 @@ fun SubscribeButton(subscribed: Boolean, onClick: () -> Unit, compact: Boolean =
     val fg by androidx.compose.animation.animateColorAsState(if (subscribed) MaterialTheme.colorScheme.onSurface else extra.onSubscribe, label = "subFg")
     androidx.compose.material3.Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = bg, contentColor = fg) {
         androidx.compose.animation.AnimatedContent(subscribed, label = "sub") { sub ->
-            Text(
+            ArText(
                 if (sub) "Subscribed" else "Subscribe",
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 6.dp else 8.dp),
@@ -429,7 +433,7 @@ fun ShortsShelfHeader(modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(com.streamtube.app.ui.icons.AppIcons.Shorts, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Shorts", style = MaterialTheme.typography.titleLarge)
+        ArText("Shorts", style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -446,5 +450,5 @@ fun ThickDivider() {
 
 @Composable
 fun OutlinedPill(text: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, shape = RoundedCornerShape(18.dp)) { Text(text) }
+    OutlinedButton(onClick = onClick, shape = RoundedCornerShape(18.dp)) { ArText(text) }
 }

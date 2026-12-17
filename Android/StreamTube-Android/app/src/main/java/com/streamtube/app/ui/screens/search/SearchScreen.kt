@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.search
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -194,7 +198,7 @@ fun SearchScreen(initial: String?) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { actions.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            IconButton(onClick = { actions.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back")) }
             Row(
                 Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(StreamTubeTheme.extra.chip).padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -210,13 +214,13 @@ fun SearchScreen(initial: String?) {
                     modifier = Modifier.weight(1f).focusRequester(focus).onFocusChanged { if (it.isFocused) editing = true },
                     decorationBox = { inner ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            if (field.text.isEmpty()) Text("Search or paste a YouTube link", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                            if (field.text.isEmpty()) ArText("Search or paste a YouTube link", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                             inner()
                         }
                     },
                 )
                 if (field.text.isNotEmpty()) IconButton(onClick = { field = TextFieldValue(""); vm.input.value = ""; editing = true; focus.requestFocus() }) {
-                    Icon(Icons.Filled.Close, "Clear", Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, tr("Clear"), Modifier.size(20.dp))
                 }
             }
         }
@@ -232,10 +236,10 @@ fun SearchScreen(initial: String?) {
     confirmDelete?.let { q ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text(q) },
-            text = { Text("Remove from search history?") },
-            confirmButton = { TextButton(onClick = { vm.deleteHistory(q); confirmDelete = null }) { Text("Remove") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+            title = { ArText(q) },
+            text = { ArText("Remove from search history?") },
+            confirmButton = { TextButton(onClick = { vm.deleteHistory(q); confirmDelete = null }) { ArText("Remove") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { ArText("Cancel") } },
         )
     }
 }
@@ -267,8 +271,8 @@ private fun SuggestionRow(icon: androidx.compose.ui.graphics.vector.ImageVector,
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(q.substring(t.length)) }
             } else append(q)
         }
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2)
-        IconButton(onClick = onFill) { Icon(Icons.AutoMirrored.Outlined.CallMade, "Use", Modifier.size(20.dp).then(Modifier), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        ArText(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2)
+        IconButton(onClick = onFill) { Icon(Icons.AutoMirrored.Outlined.CallMade, tr("Use"), Modifier.size(20.dp).then(Modifier), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -318,8 +322,8 @@ private fun FilterButton(active: Int, onClick: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val tint = if (active > 0) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
-            Icon(Icons.Outlined.Tune, "Search filters", Modifier.size(18.dp), tint = tint)
-            if (active > 0) { Spacer(Modifier.width(4.dp)); Text("$active", style = MaterialTheme.typography.labelLarge, color = tint) }
+            Icon(Icons.Outlined.Tune, tr("Search filters"), Modifier.size(18.dp), tint = tint)
+            if (active > 0) { Spacer(Modifier.width(4.dp)); ArText("$active", style = MaterialTheme.typography.labelLarge, color = tint) }
         }
     }
 }

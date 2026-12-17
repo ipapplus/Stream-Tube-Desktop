@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.channel
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -215,24 +219,24 @@ fun ChannelScreen(url: String, name: String?) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { actions.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            IconButton(onClick = { actions.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back")) }
             Box(Modifier.weight(1f).padding(start = 4.dp)) {
                 androidx.compose.animation.AnimatedVisibility(collapsed || details == null, enter = fadeIn(), exit = fadeOut()) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ArText(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            IconButton(onClick = { actions.openSearch(title) }) { Icon(Icons.Outlined.Search, "Search") }
+            IconButton(onClick = { actions.openSearch(title) }) { Icon(Icons.Outlined.Search, tr("Search")) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, tr("More")) }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem({ Text("Share") }, { menu = false; actions.share(title, details?.url ?: url) }, leadingIcon = { Icon(Icons.Outlined.Share, null) })
-                    DropdownMenuItem({ Text("Open in browser") }, { menu = false; actions.openUrl(details?.url ?: url) }, leadingIcon = { Icon(Icons.Outlined.OpenInBrowser, null) })
-                    DropdownMenuItem({ Text("Copy RSS feed link") }, {
+                    DropdownMenuItem({ ArText("Share") }, { menu = false; actions.share(title, details?.url ?: url) }, leadingIcon = { Icon(Icons.Outlined.Share, null) })
+                    DropdownMenuItem({ ArText("Open in browser") }, { menu = false; actions.openUrl(details?.url ?: url) }, leadingIcon = { Icon(Icons.Outlined.OpenInBrowser, null) })
+                    DropdownMenuItem({ ArText("Copy RSS feed link") }, {
                         menu = false
                         val id = details?.id ?: url.substringAfterLast('/')
                         actions.share("$title RSS", "https://www.youtube.com/feeds/videos.xml?channel_id=$id")
                     }, leadingIcon = { Icon(Icons.Outlined.RssFeed, null) })
-                    DropdownMenuItem({ Text(if (isBlocked) "Unblock channel" else "Block channel") }, {
+                    DropdownMenuItem({ ArText(if (isBlocked) "Unblock channel" else "Block channel") }, {
                         menu = false
                         vm.toggleBlock(title)
                         actions.toast(if (isBlocked) "$title unblocked" else "Videos from $title won't be shown")
@@ -266,7 +270,7 @@ fun ChannelScreen(url: String, name: String?) {
                         modifier = Modifier.onSizeChanged { tabsHeight = it.height },
                     ) {
                         tabs.forEachIndexed { i, t ->
-                            Tab(pagerState.currentPage == i, onClick = { scope.launch { pagerState.animateScrollToPage(i) } }, text = { Text(t.name) })
+                            Tab(pagerState.currentPage == i, onClick = { scope.launch { pagerState.animateScrollToPage(i) } }, text = { ArText(t.name) })
                         }
                     }
                     HorizontalPager(pagerState, Modifier.height(full - with(density) { tabsHeight.toDp() }), beyondViewportPageCount = 0) { page ->
@@ -298,11 +302,11 @@ private fun ChannelHeader(d: ChannelDetails, subscribed: Boolean, blocked: Boole
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(d.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                    ArText(d.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                     if (d.verified) { Spacer(Modifier.width(6.dp)); VerifiedBadge() }
                 }
                 val subs = if (!settings.hideSubscriberCounts && d.subscribers >= 0) Format.subscribers(d.subscribers) else null
-                Text(
+                ArText(
                     Format.meta(d.handle, subs), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 )
@@ -310,12 +314,12 @@ private fun ChannelHeader(d: ChannelDetails, subscribed: Boolean, blocked: Boole
         }
         if (d.description.isNotBlank()) {
             Row(Modifier.fillMaxWidth().clickable(onClick = onAbout).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                ArText(
                     d.description.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty(),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                Text(" ›", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                ArText(" ›", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
         }
         Box(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -323,7 +327,7 @@ private fun ChannelHeader(d: ChannelDetails, subscribed: Boolean, blocked: Boole
                 SubscribeButtonWide(subscribed, onSubscribe)
             }
         }
-        if (blocked) Text(
+        if (blocked) ArText(
             "You blocked this channel. Its videos are hidden from your feeds.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
@@ -339,7 +343,7 @@ private fun SubscribeButtonWide(subscribed: Boolean, onClick: () -> Unit) {
     androidx.compose.material3.Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = bg, contentColor = fg, modifier = Modifier.fillMaxWidth().height(40.dp)) {
         Box(contentAlignment = Alignment.Center) {
             androidx.compose.animation.AnimatedContent(subscribed, label = "sub") { s ->
-                Text(if (s) "Subscribed" else "Subscribe", style = MaterialTheme.typography.labelLarge)
+                ArText(if (s) "Subscribed" else "Subscribe", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -399,14 +403,14 @@ private fun AboutTab(d: ChannelDetails) {
     val text = rememberRichText(d.description, isHtml = false) { link -> if (!actions.handleLink(link)) actions.openUrl(link) }
     LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(), contentPadding = PaddingValues(16.dp)) {
         item {
-            Text("Description", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            ArText("Description", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Text(if (d.description.isBlank()) AnnotatedPlaceholder else text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.animateContentSize())
+            ArText(if (d.description.isBlank()) AnnotatedPlaceholder else text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.animateContentSize())
             Spacer(Modifier.height(20.dp))
-            Text("More info", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            ArText("More info", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            if (d.subscribers >= 0) Text(Format.subscribers(d.subscribers), style = MaterialTheme.typography.bodyMedium)
-            Text(d.url, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { actions.share(d.name, d.url) }.padding(vertical = 4.dp))
+            if (d.subscribers >= 0) ArText(Format.subscribers(d.subscribers), style = MaterialTheme.typography.bodyMedium)
+            ArText(d.url, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { actions.share(d.name, d.url) }.padding(vertical = 4.dp))
         }
     }
 }

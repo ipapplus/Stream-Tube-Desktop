@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.watch
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
@@ -318,7 +322,7 @@ fun PlayerControls(
 
         // Hold-for-speed pill.
         AnimatedVisibility(holding, Modifier.align(Alignment.TopCenter).padding(top = 14.dp), enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut()) {
-            Pill { Text(Format.speed(settings.holdSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp); Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+            Pill { ArText(Format.speed(settings.holdSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp); Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
         }
 
         // Brightness / volume indicator.
@@ -352,8 +356,8 @@ fun PlayerControls(
                     }
                     if (fullscreen && settings.showTitleInPlayer) {
                         Column(Modifier.weight(1f).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { interaction++; onTitleClick() }.padding(horizontal = 4.dp, vertical = 2.dp)) {
-                            Text(state.current?.title.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(state.current?.channelName.orEmpty(), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                            ArText(state.current?.title.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            ArText(state.current?.channelName.orEmpty(), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                         }
                     } else Spacer(Modifier.weight(1f))
                     // Autoplay switch, captions and settings: the top-right of YouTube's player, on one pill.
@@ -393,7 +397,7 @@ fun PlayerControls(
                             tint = Color.White.copy(alpha = if (state.captions.isEmpty()) 0.5f else 1f), modifier = Modifier.size(22.dp),
                         )
                     }
-                    IconButton(onClick = { interaction++; onOpenSettings() }, modifier = Modifier.size(40.dp)) { Icon(Icons.Rounded.Settings, "Settings", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                    IconButton(onClick = { interaction++; onOpenSettings() }, modifier = Modifier.size(40.dp)) { Icon(Icons.Rounded.Settings, tr("Settings"), tint = Color.White, modifier = Modifier.size(22.dp)) }
                     }
                 }
 
@@ -433,10 +437,10 @@ fun PlayerControls(
                             val live = state.current?.isLive == true
                             if (live) {
                                 Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFCC0000)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                                    Text("LIVE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    ArText("LIVE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             } else {
-                                Text(
+                                ArText(
                                     Format.position(scrubMs ?: progress.positionMs) + " / " + Format.position(progress.durationMs),
                                     color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                                     modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(ControlBg).padding(horizontal = 10.dp, vertical = 5.dp),
@@ -445,9 +449,9 @@ fun PlayerControls(
                             val chapters = state.details?.chapters.orEmpty()
                             val chapter = chapters.lastOrNull { it.startSec * 1000 <= progress.positionMs }
                             if (chapter != null && !settings.hideChapters) {
-                                Text("  •  ", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                                ArText("  •  ", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
                                 Row(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).clickable { onOpenChapters() }, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(chapter.title, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+                                    ArText(chapter.title, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
                                     Icon(Icons.Rounded.ChevronRight, null, tint = Color.White, modifier = Modifier.size(18.dp))
                                 }
                             }
@@ -510,7 +514,7 @@ fun PlayerControls(
                 Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(Color(seg?.category?.color ?: 0xFF00D400)))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (seg?.isHighlight == true) "Skip to highlight" else "Skip ${seg?.category?.label?.lowercase() ?: "segment"}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    ArText(if (seg?.isHighlight == true) "Skip to highlight" else "Skip ${seg?.category?.label?.lowercase() ?: "segment"}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     Icon(Icons.Rounded.KeyboardDoubleArrowRight, null, Modifier.size(20.dp))
                 }
             }
@@ -519,9 +523,9 @@ fun PlayerControls(
         // Error overlay.
         state.error?.let { err ->
             Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(err, color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                ArText(err, color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
-                TextButton(onClick = { manager.retry() }) { Text("Retry", color = Color.White, fontWeight = FontWeight.SemiBold) }
+                TextButton(onClick = { manager.retry() }) { ArText("Retry", color = Color.White, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -534,7 +538,7 @@ private fun SeekRipple(seconds: Int, forward: Boolean) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Chevrons(forward)
             Spacer(Modifier.height(4.dp))
-            Text("$seconds seconds", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            ArText("$seconds seconds", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

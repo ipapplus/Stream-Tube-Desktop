@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.components
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -124,7 +126,7 @@ fun AppLogo(modifier: Modifier = Modifier) {
             Image(painterResource(R.drawable.ic_logo_mark), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Color.White))
         }
         Spacer(Modifier.width(6.dp))
-        Text(
+        ArText(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurface)) { append("Stream ") }
                 withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("Tube") }
@@ -161,8 +163,8 @@ fun BackTopBar(title: String, subtitle: String? = null, actions: @Composable Row
     ) {
         IconButton(onClick = { app.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            ArText(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) ArText(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         actions()
     }

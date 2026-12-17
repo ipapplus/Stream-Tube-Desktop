@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.settings
 
+import com.streamtube.app.ui.ArText
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.ClipData
@@ -369,7 +371,7 @@ private fun sponsorBlockItems(s: AppSettings, e: SettingsEnv): List<PrefItem> {
     val items = mutableListOf<PrefItem>(
         PrefItem.Toggle("Enable SponsorBlock", "Segments are skipped or shown as you choose below", "SponsorBlock is off", s.sbEnabled) { e.set(K.sbEnabled, it) },
         PrefItem.Custom("About SponsorBlock", "crowdsourced") {
-            Text(
+            ArText(
                 "SponsorBlock is a crowdsourced database of sponsor segments, intros and other parts of videos you may want to skip. Videos are looked up by a short hash prefix, so the server never learns what you watch.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -407,7 +409,7 @@ private fun rydItems(s: AppSettings, e: SettingsEnv): List<PrefItem> = listOf(
     PrefItem.Toggle("Show as percentage", "Dislikes show as a percentage of votes", "Dislikes show as a number", s.rydPercentage, enabled = s.rydEnabled) { e.set(K.rydPercentage, it) },
     PrefItem.Toggle("Dislikes on Shorts", "Shorts show dislike counts", "Shorts show no dislike count", s.rydShorts, enabled = s.rydEnabled) { e.set(K.rydShorts, it) },
     PrefItem.Custom("About", "returnyoutubedislike.com") {
-        Text(
+        ArText(
             "Dislike counts come from returnyoutubedislikeapi.com. They're estimated from archived data and extension users' votes, so they aren't exact.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -446,7 +448,7 @@ private fun privacyItems(s: AppSettings, e: SettingsEnv): List<PrefItem> = listO
         e.scope.launch { e.c.library.clearSearches(); e.actions.toast("Search history cleared") }
     },
     PrefItem.Custom("Privacy", "account google") {
-        Text(
+        ArText(
             "Stream Tube has no account. Everything (subscriptions, history, playlists) stays on this device. Video pages are fetched straight from YouTube; SponsorBlock and DeArrow use hash prefixes so they don't learn what you watch.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
@@ -508,9 +510,9 @@ private fun AboutHeader() {
     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         AppLogo()
         Spacer(Modifier.height(10.dp))
-        Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArText("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
-        Text("A private YouTube client. No ads, no account, no tracking.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArText("A private YouTube client. No ads, no account, no tracking.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -545,7 +547,7 @@ internal fun UpdateStatusRow(state: com.streamtube.app.data.update.UpdateState, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Updates", style = MaterialTheme.typography.bodyLarge)
+            ArText("Updates", style = MaterialTheme.typography.bodyLarge)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val style = MaterialTheme.typography.bodyMedium
                 // Reserve only the lines the resting status needs at this width and font scale.
@@ -553,14 +555,14 @@ internal fun UpdateStatusRow(state: com.streamtube.app.data.update.UpdateState, 
                     measurer.measure(idleText, style, constraints = constraints).lineCount,
                     measurer.measure(currentText, style, constraints = constraints).lineCount,
                 )
-                Text(subtitle, minLines = lines, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ArText(subtitle, minLines = lines, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.width(12.dp))
         when (val st = state) {
             is com.streamtube.app.data.update.UpdateState.Available,
             is com.streamtube.app.data.update.UpdateState.ReadyToInstall -> {
-                TextButton(onClick = onUpdate, modifier = actionSlot) { Text("Update") }
+                TextButton(onClick = onUpdate, modifier = actionSlot) { ArText("Update") }
             }
             com.streamtube.app.data.update.UpdateState.Checking,
             is com.streamtube.app.data.update.UpdateState.Downloading -> {
@@ -569,7 +571,7 @@ internal fun UpdateStatusRow(state: com.streamtube.app.data.update.UpdateState, 
                 }
             }
             else -> {
-                TextButton(onClick = onCheck, modifier = actionSlot) { Text("Check") }
+                TextButton(onClick = onCheck, modifier = actionSlot) { ArText("Check") }
             }
         }
     }
@@ -582,7 +584,7 @@ private fun CaptionPreview(s: AppSettings) {
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF3A4A5A), Color(0xFF1B2530)))),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Text(
+        ArText(
             "Captions look like this",
             color = Color.White,
             fontSize = MaterialTheme.typography.bodyLarge.fontSize * s.captionScale,
@@ -605,19 +607,19 @@ private fun BlockedKeywords(s: AppSettings, e: SettingsEnv) {
         text = ""
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Text("Blocked keywords", style = MaterialTheme.typography.bodyLarge)
-        Text("Videos whose title or channel contains one of these are hidden.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArText("Blocked keywords", style = MaterialTheme.typography.bodyLarge)
+        ArText("Videos whose title or channel contains one of these are hidden.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            text, { text = it }, singleLine = true, placeholder = { Text("Add a keyword") },
+            text, { text = it }, singleLine = true, placeholder = { ArText("Add a keyword") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
-            trailingIcon = { TextButton(onClick = { add() }, enabled = text.isNotBlank()) { Text("Add") } },
+            trailingIcon = { TextButton(onClick = { add() }, enabled = text.isNotBlank()) { ArText("Add") } },
             modifier = Modifier.fillMaxWidth(),
         )
         if (s.blockedKeywords.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             s.blockedKeywords.sorted().forEach { k ->
                 InputChip(
-                    selected = false, onClick = { e.set(K.blockedKeywords, s.blockedKeywords - k) }, label = { Text(k) },
+                    selected = false, onClick = { e.set(K.blockedKeywords, s.blockedKeywords - k) }, label = { ArText(k) },
                     trailingIcon = { Icon(Icons.Outlined.Close, "Remove $k", Modifier.size(16.dp)) },
                 )
             }
@@ -629,15 +631,15 @@ private fun BlockedKeywords(s: AppSettings, e: SettingsEnv) {
 private fun BlockedChannels(e: SettingsEnv) {
     val blocked by e.c.library.blocked.collectAsState(emptyList())
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text("Blocked channels", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 20.dp))
-        Text(
+        ArText("Blocked channels", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 20.dp))
+        ArText(
             if (blocked.isEmpty()) "Block channels from a video's menu or the channel page." else "Their videos are hidden everywhere.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp),
         )
         blocked.forEach { b ->
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(b.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).clickable { e.actions.openChannel(b.url, b.name) }.padding(vertical = 12.dp))
-                TextButton(onClick = { e.scope.launch { e.c.library.unblock(b.url) } }) { Text("Unblock") }
+                ArText(b.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).clickable { e.actions.openChannel(b.url, b.name) }.padding(vertical = 12.dp))
+                TextButton(onClick = { e.scope.launch { e.c.library.unblock(b.url) } }) { ArText("Unblock") }
             }
         }
     }
@@ -653,18 +655,18 @@ private fun SponsorBlockStats(s: AppSettings, e: SettingsEnv) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
         val r = stats
         when {
-            s.sbUserId.isBlank() -> Text("No ID yet.", style = MaterialTheme.typography.bodyMedium)
+            s.sbUserId.isBlank() -> ArText("No ID yet.", style = MaterialTheme.typography.bodyMedium)
             r == null -> Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp))
-                Text("Loading your stats…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ArText("Loading your stats…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             r.isFailure -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Couldn't load stats", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { reload++ }) { Text("Retry") }
+                ArText("Couldn't load stats", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { reload++ }) { ArText("Retry") }
             }
             else -> {
                 val u = r.getOrThrow()
-                if (u.segmentCount == 0) Text("No submissions yet for this ID. Segments you submit will count here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (u.segmentCount == 0) ArText("No submissions yet for this ID. Segments you submit will count here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile("Segments", u.segmentCount.toString(), Modifier.weight(1f))
                     StatTile("Skips by others", Format.compact(u.viewCount), Modifier.weight(1f))
@@ -678,8 +680,8 @@ private fun SponsorBlockStats(s: AppSettings, e: SettingsEnv) {
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(StreamTubeTheme.extra.chip).padding(12.dp)) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ArText(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        ArText(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -766,7 +768,7 @@ private fun BusyBanner(text: String, modifier: Modifier) {
     ) {
         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.inverseOnSurface)
         Spacer(Modifier.width(12.dp))
-        Text(text, color = MaterialTheme.colorScheme.inverseOnSurface)
+        ArText(text, color = MaterialTheme.colorScheme.inverseOnSurface)
     }
 }
 
@@ -782,7 +784,7 @@ private fun RootSettings(s: AppSettings, env: SettingsEnv, categories: List<Sett
         Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text(stringResource(R.string.settings_search), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            if (query.isEmpty()) ArText(stringResource(R.string.settings_search), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
             BasicTextField(
                 query, { query = it }, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -816,7 +818,7 @@ private fun RootSettings(s: AppSettings, env: SettingsEnv, categories: List<Sett
                     if (cat != last) {
                         last = cat
                         item(key = "h:${cat.key}") {
-                            Text(cat.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                            ArText(cat.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 4.dp))
                         }
                     }

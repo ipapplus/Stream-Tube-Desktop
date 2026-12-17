@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.search
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,8 +48,8 @@ fun FiltersSheet(current: SearchFilters, onDismiss: () -> Unit, onApply: (Search
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Search filters", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = { f = SearchFilters() }, enabled = !f.isDefault) { Text("Reset") }
+                ArText("Search filters", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = { f = SearchFilters() }, enabled = !f.isDefault) { ArText("Reset") }
             }
             Section("Sort by") { SORTS.forEachIndexed { i, l -> Chip(l, f.sort == i) { f = f.copy(sort = i) } } }
             Section("Upload date") { DATES.forEachIndexed { i, l -> Chip(l, f.date == i) { f = f.copy(date = i) } } }
@@ -62,7 +64,7 @@ fun FiltersSheet(current: SearchFilters, onDismiss: () -> Unit, onApply: (Search
                 Chip("HDR", f.hdr) { f = f.copy(hdr = !f.hdr) }
             }
             Spacer(Modifier.height(20.dp))
-            Button(onClick = { onApply(f) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Apply") }
+            Button(onClick = { onApply(f) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { ArText("Apply") }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -71,6 +73,6 @@ fun FiltersSheet(current: SearchFilters, onDismiss: () -> Unit, onApply: (Search
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+    ArText(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }

@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.components
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,8 +78,8 @@ fun VideoMenuSheet(
             VideoThumbnail(video, Modifier.width(112.dp), shape = RoundedCornerShape(8.dp), showBadges = false)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(video.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(video.channelName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                ArText(video.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                ArText(video.channelName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
         Hairline(Modifier.padding(vertical = 6.dp))
@@ -154,7 +156,7 @@ fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null)
         Spacer(Modifier.width(20.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        ArText(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -169,7 +171,7 @@ fun SaveToPlaylistSheet(video: VideoItem, onDismiss: () -> Unit) {
     var creating by remember { mutableStateOf(false) }
     LaunchedEffect(video.id) { member = c.library.playlistsContaining(video.id) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text("Save video to...", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        ArText("Save video to...", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         LazyColumn(Modifier.navigationBarsPadding()) {
             items(playlists.filter { it.id != AppDatabase.LIKED }, key = { it.id }) { p ->
                 val on = p.id in member
@@ -185,8 +187,8 @@ fun SaveToPlaylistSheet(video: VideoItem, onDismiss: () -> Unit) {
                 ) {
                     Icon(if (on) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank, null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(20.dp))
-                    Text(p.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Text("${p.count}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ArText(p.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    ArText("${p.count}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             item { MenuItem(Icons.Outlined.Add, "New playlist") { creating = true } }
@@ -208,10 +210,10 @@ fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () ->
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { OutlinedTextField(text, { text = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth()) },
-        confirmButton = { TextButton(onClick = { onConfirm(text.trim()) }, enabled = text.isNotBlank()) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        title = { ArText(title) },
+        text = { OutlinedTextField(text, { text = it }, singleLine = true, label = { ArText("Name") }, modifier = Modifier.fillMaxWidth()) },
+        confirmButton = { TextButton(onClick = { onConfirm(text.trim()) }, enabled = text.isNotBlank()) { ArText(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { ArText("Cancel") } },
     )
 }
 
@@ -226,21 +228,21 @@ fun DownloadDialog(video: VideoItem, onDismiss: () -> Unit) {
     var audio by remember { mutableStateOf(s.dlAudioOnly) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Download") },
+        title = { ArText("Download") },
         text = {
             Column {
-                Text(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ArText(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth().clickable { audio = !audio }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Audio only (M4A)", modifier = Modifier.weight(1f))
+                    ArText("Audio only (M4A)", modifier = Modifier.weight(1f))
                     Switch(audio, { audio = it })
                 }
                 if (!audio) qualities.forEach { q ->
                     Row(Modifier.fillMaxWidth().clickable { quality = q }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(quality == q, { quality = q })
-                        Text(if (q >= 2160) "${q}p (4K)" else "${q}p")
+                        ArText(if (q >= 2160) "${q}p (4K)" else "${q}p")
                     }
                 }
-                Text(
+                ArText(
                     "If a quality isn't available, the closest lower one is used.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
                 )
@@ -252,8 +254,8 @@ fun DownloadDialog(video: VideoItem, onDismiss: () -> Unit) {
                 c.scope.launch { c.downloads.enqueue(video, audio, quality) }
                 actions.toast("Download started", "View") { actions.openDownloads() }
                 onDismiss()
-            }) { Text("Download") }
+            }) { ArText("Download") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { ArText("Cancel") } },
     )
 }

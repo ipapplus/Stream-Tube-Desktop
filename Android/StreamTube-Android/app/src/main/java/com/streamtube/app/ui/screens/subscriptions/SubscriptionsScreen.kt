@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.subscriptions
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -139,7 +141,7 @@ fun SubscriptionsScreen() {
                     LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(start = 8.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(list, key = { it.channelUrl }) { s -> ChannelBubble(s) { actions.openChannel(s.channelUrl, s.name) } }
                     }
-                    TextButton(onClick = { actions.openSubscriptionsManager() }) { Text("All") }
+                    TextButton(onClick = { actions.openSubscriptionsManager() }) { ArText("All") }
                 }
                 ChipRow(chips, chip, { chip = it }, Modifier.padding(bottom = 8.dp))
             }
@@ -209,7 +211,7 @@ private fun ChannelBubble(s: Subscription, onClick: () -> Unit) {
     ) {
         Avatar(s.avatar, 52.dp)
         Spacer(Modifier.height(4.dp))
-        Text(
+        ArText(
             s.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
         )

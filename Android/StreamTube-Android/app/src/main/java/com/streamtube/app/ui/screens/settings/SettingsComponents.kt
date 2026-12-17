@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.screens.settings
 
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -112,7 +114,7 @@ fun PrefList(items: List<PrefItem>, modifier: Modifier = Modifier, header: (@Com
 @Composable
 fun PrefRow(item: PrefItem) {
     when (item) {
-        is PrefItem.Group -> Text(
+        is PrefItem.Group -> ArText(
             item.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp),
         )
@@ -145,10 +147,10 @@ internal fun BaseRow(
     ) {
         if (leading != null) { leading(); Spacer(Modifier.width(18.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+            ArText(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (!summary.isNullOrBlank()) {
                 Spacer(Modifier.size(2.dp))
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ArText(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (trailing != null) { Spacer(Modifier.width(16.dp)); trailing() }
@@ -193,7 +195,7 @@ private fun ChoiceRow(p: PrefItem.Choice) {
                         .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
+                    ArText(
                         current, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                     )
@@ -213,13 +215,13 @@ private fun ChoiceRow(p: PrefItem.Choice) {
                         DropdownMenuItem(
                             text = {
                                 Column(Modifier.padding(vertical = 4.dp)) {
-                                    Text(
+                                    ArText(
                                         label, style = MaterialTheme.typography.bodyLarge,
                                         color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
                                     )
                                     p.optionDescriptions?.getOrNull(i)?.let {
-                                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        ArText(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             },
@@ -245,16 +247,16 @@ private fun InputRow(p: PrefItem.Input) {
         var text by rememberSaveable { mutableStateOf(p.value) }
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text(p.title) },
+            title = { ArText(p.title) },
             text = {
                 OutlinedTextField(
-                    text, { text = it }, singleLine = true, placeholder = { Text(p.placeholder) },
+                    text, { text = it }, singleLine = true, placeholder = { ArText(p.placeholder) },
                     keyboardOptions = KeyboardOptions(keyboardType = if (p.numeric) KeyboardType.Number else KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
-            confirmButton = { TextButton(onClick = { p.onSave(text.trim()); open = false }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { p.onSave(text.trim()); open = false }) { ArText("Save") } },
+            dismissButton = { TextButton(onClick = { open = false }) { ArText("Cancel") } },
         )
     }
 }
@@ -270,10 +272,10 @@ private fun ActionRow(p: PrefItem.Action) {
     )
     if (confirming) AlertDialog(
         onDismissRequest = { confirming = false },
-        title = { Text(p.title) },
-        text = { Text(p.confirm.orEmpty()) },
-        confirmButton = { TextButton(onClick = { confirming = false; p.onClick() }) { Text(if (p.destructive) "Delete" else "OK") } },
-        dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+        title = { ArText(p.title) },
+        text = { ArText(p.confirm.orEmpty()) },
+        confirmButton = { TextButton(onClick = { confirming = false; p.onClick() }) { ArText(if (p.destructive) "Delete" else "OK") } },
+        dismissButton = { TextButton(onClick = { confirming = false }) { ArText("Cancel") } },
     )
 }
 
@@ -282,8 +284,8 @@ private fun ActionRow(p: PrefItem.Action) {
 internal fun AccentPicker(colors: List<Pair<Long, String>>, selected: Long, enabled: Boolean, onPick: (Long) -> Unit) {
     val alpha by animateFloatAsState(if (enabled) 1f else 0.38f, label = "accentAlpha")
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).alpha(alpha)) {
-        Text("Accent color", style = MaterialTheme.typography.bodyLarge)
-        Text(
+        ArText("Accent color", style = MaterialTheme.typography.bodyLarge)
+        ArText(
             if (enabled) colors.firstOrNull { it.first == selected }?.second ?: "Custom" else "Using your wallpaper colors",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

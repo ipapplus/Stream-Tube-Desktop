@@ -1,5 +1,9 @@
 package com.streamtube.app.ui.screens.watch
 
+import com.streamtube.app.ui.tr
+
+import com.streamtube.app.ui.ArText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +78,7 @@ fun LiveChatTeaser(ctrl: LiveChatController, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).background(Color(0xFFFF0033), RoundedCornerShape(4.dp)))
                 Spacer(Modifier.width(8.dp))
-                Text("Live chat", style = MaterialTheme.typography.titleSmall)
+                ArText("Live chat", style = MaterialTheme.typography.titleSmall)
             }
             Spacer(Modifier.height(8.dp))
             val last = st.messages.lastOrNull()
@@ -82,11 +86,11 @@ fun LiveChatTeaser(ctrl: LiveChatController, onClick: () -> Unit) {
                 last != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(last.authorPhoto, 24.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text(line(last), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, inlineContent = emojiContent(last))
+                    ArText(line(last), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, inlineContent = emojiContent(last))
                 }
-                st.unavailable -> Text("Chat is turned off for this stream.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                st.error != null -> Text(st.error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> Text("Waiting for messages…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                st.unavailable -> ArText("Chat is turned off for this stream.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                st.error != null -> ArText(st.error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> ArText("Waiting for messages…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -118,7 +122,7 @@ fun LiveChatContent(chat: LiveChatController, modifier: Modifier = Modifier) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 st.messages.isEmpty() && st.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                st.messages.isEmpty() -> Text(
+                st.messages.isEmpty() -> ArText(
                     when { st.unavailable -> "Chat is turned off for this stream."; st.error != null -> st.error!!; else -> "No messages yet" },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -136,7 +140,7 @@ fun LiveChatContent(chat: LiveChatController, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (signedIn == null) {
-                OutlinedButton(onClick = { actions.openAccount() }, modifier = Modifier.fillMaxWidth()) { Text("Sign in to chat") }
+                OutlinedButton(onClick = { actions.openAccount() }, modifier = Modifier.fillMaxWidth()) { ArText("Sign in to chat") }
             } else {
                 val send = {
                     val text = draft.trim()
@@ -151,14 +155,14 @@ fun LiveChatContent(chat: LiveChatController, modifier: Modifier = Modifier) {
                 }
                 TextField(
                     value = draft, onValueChange = { if (it.length <= 200) draft = it },
-                    placeholder = { Text("Chat…") }, singleLine = true, shape = RoundedCornerShape(24.dp),
+                    placeholder = { ArText("Chat…") }, singleLine = true, shape = RoundedCornerShape(24.dp),
                     colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { send() }, enabled = draft.isNotBlank() && !st.sending) {
                     if (st.sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.AutoMirrored.Filled.Send, "Send")
+                    else Icon(Icons.AutoMirrored.Filled.Send, tr("Send"))
                 }
             }
         }
@@ -176,7 +180,7 @@ private fun ChatRow(m: ChatMessage) {
     ) {
         Avatar(m.authorPhoto, 24.dp)
         Spacer(Modifier.width(10.dp))
-        Text(line(m), style = MaterialTheme.typography.bodyMedium, inlineContent = emojiContent(m))
+        ArText(line(m), style = MaterialTheme.typography.bodyMedium, inlineContent = emojiContent(m))
     }
 }
 
