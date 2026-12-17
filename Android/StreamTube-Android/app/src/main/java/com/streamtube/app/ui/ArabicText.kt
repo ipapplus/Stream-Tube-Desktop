@@ -102,6 +102,6 @@ fun ArText(
         letterSpacing = letterSpacing, textDecoration = textDecoration,
         textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
         softWrap = softWrap, maxLines = maxLines, minLines = minLines,
-        inlineContent = inlineContent, onTextLayout = onTextLayout, style = style,
+        inlineContent = inlineContent, onTextLayout = onTextLayout ?: {}, style = style,
     )
 }
