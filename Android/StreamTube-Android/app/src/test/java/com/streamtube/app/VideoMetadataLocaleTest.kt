@@ -25,7 +25,7 @@ class VideoMetadataLocaleTest {
         assertEquals("1.2K", Format.compact(en, 1200))
         assertEquals("999", Format.compact(ru, 999))
         assertEquals("", Format.compact(ru, -1))
-        assertEquals("2147483651 видео", Format.videos(ru, 2_147_483_651L))
+        assertEquals("2,147,483,651 видео", Format.videos(ru, 2_147_483_651L))
     }
 
     @Test fun countersUseTheAppLocale() {
