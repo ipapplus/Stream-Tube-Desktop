@@ -242,6 +242,19 @@ impl ChannelPage {
         }).detach();
     }
 
+    /// The Shorts player goes on through this tab, in its order (#274).
+    fn hand_over_shorts(&self, cx: &mut Context<Self>) {
+        let Load::Ready(items) = &self.tab_items else { return };
+        let s = store::settings_snapshot();
+        let list = items
+            .iter()
+            .filter_map(|i| i.as_video())
+            .filter(|v| !store::is_filtered(v, &s) || s.blocked_channels.iter().any(|(c, _)| Some(c) == v.channel_id.as_ref()))
+            .cloned()
+            .collect();
+        cx.set_global(super::shorts::ChannelShorts { list, continuation: self.continuation.clone() });
+    }
+
     fn load_more(&mut self, cx: &mut Context<Self>) {
         let Some(tok) = self.continuation.clone() else {
             self.loading_more = false;
@@ -458,7 +471,12 @@ impl Render for ChannelPage {
                         items
                             .iter()
                             .filter_map(|i| i.as_video())
-                            .map(|v| shorts_card(v, w, cx))
+                            .map(|v| {
+                                let page = cx.weak_entity();
+                                shorts_card_from(v, w, move |cx| {
+                                    let _ = page.update(cx, |page, cx| page.hand_over_shorts(cx));
+                                }, cx)
+                            })
                             .collect(),
                         cx,
                     )

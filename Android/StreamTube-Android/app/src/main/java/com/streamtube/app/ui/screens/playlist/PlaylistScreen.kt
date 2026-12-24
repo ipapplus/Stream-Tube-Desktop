@@ -1,9 +1,8 @@
 package com.streamtube.app.ui.screens.playlist
 
 import com.streamtube.app.ui.tr
-
 import com.streamtube.app.ui.ArText
-
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -186,7 +185,7 @@ private fun PlaylistHeader(d: PlaylistDetails, items: List<VideoItem>, shuffling
         }
         Spacer(Modifier.height(4.dp))
         ArText(
-            Format.meta("Playlist", if (d.count >= 0) "${d.count} videos" else null),
+            Format.meta(tr("Playlist"), if (d.count >= 0) Format.videos(LocalResources.current, d.count.toLong()) else null),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (d.description.isNotBlank()) {

@@ -673,4 +673,12 @@ internal val ARABIC: Map<String, String> = mapOf(
     "LIVE" to "مباشر",
     "UPCOMING" to "قادم",
     "SHORTS" to "فيديوهات قصيرة",
+    "Tap to try again" to "اضغط للمحاولة مرة أخرى",
+    "This Short couldn't be played." to "تعذّر تشغيل هذا الفيديو القصير.",
+    "Progress line when controls are hidden" to "خط التقدم عند إخفاء عناصر التحكم",
+    "A thin line stays along the bottom of the video" to "يبقى خط رفيع على الحافة السفلية للفيديو",
+    "The line hides with the controls" to "يختفي الخط مع عناصر التحكم",
+    "Couldn't write to the Downloads folder" to "تعذّرت الكتابة في مجلد التنزيلات",
+    "The download stopped before it was complete" to "توقّف التنزيل قبل اكتماله",
+    "This video is unavailable." to "هذا الفيديو غير متاح.",
 )

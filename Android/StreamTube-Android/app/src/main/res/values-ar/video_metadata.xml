@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meta_views_compact">%1$s مشاهدة</string>
+    <string name="meta_subscribers_compact">%1$s مشترك</string>
+    <plurals name="meta_views">
+        <item quantity="zero">%1$s مشاهدة</item>
+        <item quantity="one">مشاهدة واحدة</item>
+        <item quantity="two">مشاهدتان</item>
+        <item quantity="few">%1$s مشاهدات</item>
+        <item quantity="many">%1$s مشاهدة</item>
+        <item quantity="other">%1$s مشاهدة</item>
+    </plurals>
+    <plurals name="meta_subscribers">
+        <item quantity="zero">%1$s مشترك</item>
+        <item quantity="one">مشترك واحد</item>
+        <item quantity="two">مشتركان</item>
+        <item quantity="few">%1$s مشتركين</item>
+        <item quantity="many">%1$s مشتركًا</item>
+        <item quantity="other">%1$s مشترك</item>
+    </plurals>
+    <plurals name="meta_videos">
+        <item quantity="zero">%1$s فيديو</item>
+        <item quantity="one">فيديو واحد</item>
+        <item quantity="two">فيديوهان</item>
+        <item quantity="few">%1$s فيديوهات</item>
+        <item quantity="many">%1$s فيديو</item>
+        <item quantity="other">%1$s فيديو</item>
+    </plurals>
+    <plurals name="meta_second">
+        <item quantity="zero">قبل %1$s ثانية</item>
+        <item quantity="one">قبل ثانية واحدة</item>
+        <item quantity="two">قبل ثانيتين</item>
+        <item quantity="few">قبل %1$s ثوانٍ</item>
+        <item quantity="many">قبل %1$s ثانية</item>
+        <item quantity="other">قبل %1$s ثانية</item>
+    </plurals>
+    <plurals name="meta_minute">
+        <item quantity="zero">قبل %1$s دقيقة</item>
+        <item quantity="one">قبل دقيقة واحدة</item>
+        <item quantity="two">قبل دقيقتين</item>
+        <item quantity="few">قبل %1$s دقائق</item>
+        <item quantity="many">قبل %1$s دقيقة</item>
+        <item quantity="other">قبل %1$s دقيقة</item>
+    </plurals>
+    <plurals name="meta_hour">
+        <item quantity="zero">قبل %1$s ساعة</item>
+        <item quantity="one">قبل ساعة واحدة</item>
+        <item quantity="two">قبل ساعتين</item>
+        <item quantity="few">قبل %1$s ساعات</item>
+        <item quantity="many">قبل %1$s ساعة</item>
+        <item quantity="other">قبل %1$s ساعة</item>
+    </plurals>
+    <plurals name="meta_day">
+        <item quantity="zero">قبل %1$s يوم</item>
+        <item quantity="one">قبل يوم واحد</item>
+        <item quantity="two">قبل يومين</item>
+        <item quantity="few">قبل %1$s أيام</item>
+        <item quantity="many">قبل %1$s يومًا</item>
+        <item quantity="other">قبل %1$s يوم</item>
+    </plurals>
+    <plurals name="meta_week">
+        <item quantity="zero">قبل %1$s أسبوع</item>
+        <item quantity="one">قبل أسبوع واحد</item>
+        <item quantity="two">قبل أسبوعين</item>
+        <item quantity="few">قبل %1$s أسابيع</item>
+        <item quantity="many">قبل %1$s أسبوعًا</item>
+        <item quantity="other">قبل %1$s أسبوع</item>
+    </plurals>
+    <plurals name="meta_month">
+        <item quantity="zero">قبل %1$s شهر</item>
+        <item quantity="one">قبل شهر واحد</item>
+        <item quantity="two">قبل شهرين</item>
+        <item quantity="few">قبل %1$s أشهر</item>
+        <item quantity="many">قبل %1$s شهرًا</item>
+        <item quantity="other">قبل %1$s شهر</item>
+    </plurals>
+    <plurals name="meta_year">
+        <item quantity="zero">قبل %1$s سنة</item>
+        <item quantity="one">قبل سنة واحدة</item>
+        <item quantity="two">قبل سنتين</item>
+        <item quantity="few">قبل %1$s سنوات</item>
+        <item quantity="many">قبل %1$s سنة</item>
+        <item quantity="other">قبل %1$s سنة</item>
+    </plurals>
+    <string name="meta_watching">%1$s يشاهد الآن</string>
+    <string name="meta_now">الآن</string>
+    <string name="meta_upcoming">قادم</string>
+    <string name="meta_live_badge">مباشر</string>
+    <string name="meta_upcoming_badge">قادم</string>
+    <string name="meta_views_label">المشاهدات</string>
+    <string name="meta_watching_label">يشاهد الآن</string>
+    <string name="meta_likes_label">الإعجاب</string>
+    <string name="meta_uploaded_label">تاريخ الرفع</string>
+</resources>
