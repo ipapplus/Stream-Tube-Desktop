@@ -3174,7 +3174,7 @@ impl PlayerView {
                 let cur = pl.audio_track.clone();
                 let tracks = pl.audio_tracks();
                 panel = panel.child(header("Audio track", Menu::Main, cx));
-                panel = panel.child(row("at-default".into(), None, translate("Default").into(), None, cur.is_none()).on_click(cx.listener(|t, _, _, cx| {
+                panel = panel.child(row(cx, "at-default".into(), None, translate("Default").into(), None, cur.is_none()).on_click(cx.listener(|t, _, _, cx| {
                     t.menu = None;
                     t.player.update(cx, |p, cx| p.set_audio_track(None, cx));
                     cx.notify();
