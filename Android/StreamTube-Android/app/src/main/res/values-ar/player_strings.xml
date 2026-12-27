@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_minimize">تصغير</string>
+    <string name="player_autoplay">التشغيل التلقائي</string>
+    <string name="player_autoplay_on">التشغيل التلقائي مفعّل</string>
+    <string name="player_autoplay_off">التشغيل التلقائي متوقف</string>
+    <string name="player_captions_unavailable">الترجمة غير متاحة لهذا الفيديو</string>
+    <string name="player_captions">الترجمة</string>
+    <string name="player_previous">السابق</string>
+    <string name="player_next">التالي</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_play">تشغيل</string>
+    <string name="player_fullscreen">ملء الشاشة</string>
+    <string name="player_retry">إعادة المحاولة</string>
+    <string name="player_up_next_in">التالي بعد %1$d</string>
+    <string name="player_cancel">إلغاء</string>
+    <string name="player_pull_up">اسحب للأعلى للبحث الدقيق</string>
+    <string name="player_play_now">التشغيل الآن</string>
+    <string name="player_skip_highlight">التخطي إلى المقطع المميز</string>
+    <string name="player_skip_segment">تخطي %1$s</string>
+    <string name="player_seconds">%1$d ثانية</string>
+</resources>

@@ -18,4 +18,6 @@
     <string name="home_empty">ما فيه شي هنا للحين</string>
     <string name="home_subscribe">اشترك في القنوات وبتطلع لك مقاطعها الجديدة من آخر أسبوعين هنا.</string>
     <string name="home_refresh">اسحب لتحت للتحديث.</string>
+    <string name="action_subscribe">اشتراك</string>
+    <string name="action_subscribed">تم الاشتراك</string>
 </resources>

@@ -681,4 +681,12 @@ internal val ARABIC: Map<String, String> = mapOf(
     "Couldn't write to the Downloads folder" to "تعذّرت الكتابة في مجلد التنزيلات",
     "The download stopped before it was complete" to "توقّف التنزيل قبل اكتماله",
     "This video is unavailable." to "هذا الفيديو غير متاح.",
+    "Caption alignment" to "محاذاة الترجمة",
+    "Center" to "الوسط",
+    "Hide extra player buttons" to "إخفاء أزرار المشغّل الإضافية",
+    "Left" to "اليسار",
+    "Like, dislike, comments, save, share and More videos are hidden in fullscreen" to "تُخفى أزرار الإعجاب وعدم الإعجاب والتعليقات والحفظ والمشاركة وفيديوهات إضافية في ملء الشاشة",
+    "Right" to "اليمين",
+    "The extra buttons show under the fullscreen seek bar" to "تظهر الأزرار الإضافية تحت شريط البحث في ملء الشاشة",
+    "Where captions sit on the video." to "موضع الترجمة على الفيديو.",
 )

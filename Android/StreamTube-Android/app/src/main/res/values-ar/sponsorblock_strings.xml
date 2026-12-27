@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_category_sponsor">رعاية</string>
+    <string name="sb_category_selfpromo">ترويج ذاتي / غير مدفوع</string>
+    <string name="sb_category_interaction">تذكير بالتفاعل</string>
+    <string name="sb_category_intro">فاصل / رسوم المقدمة</string>
+    <string name="sb_category_outro">بطاقات النهاية / التترات</string>
+    <string name="sb_category_preview">معاينة / ملخص</string>
+    <string name="sb_category_filler">حشو جانبي / نكات</string>
+    <string name="sb_category_music_offtopic">الموسيقى: مقطع غير موسيقي</string>
+    <string name="sb_category_highlight">المقطع المميز</string>
+    <string name="sb_category_sponsor_description">ترويج مدفوع وإحالات مدفوعة وإعلانات مباشرة</string>
+    <string name="sb_category_selfpromo_description">منتجات أو تبرعات أو معلومات عمن تعاونوا معه</string>
+    <string name="sb_category_interaction_description">تذكير بالإعجاب أو الاشتراك أو المتابعة في وسط المحتوى</string>
+    <string name="sb_category_intro_description">فاصل بدون محتوى فعلي: توقف أو إطار ثابت أو رسوم متكررة</string>
+    <string name="sb_category_outro_description">التترات أو وقت ظهور بطاقات نهاية YouTube</string>
+    <string name="sb_category_preview_description">ملخص سريع لحلقات سابقة أو معاينة لما هو قادم</string>
+    <string name="sb_category_filler_description">مشاهد جانبية أُضيفت للحشو أو الفكاهة فقط</string>
+    <string name="sb_category_music_offtopic_description">للفيديوهات الموسيقية فقط: مقاطع لا تغطيها فئة أخرى</string>
+    <string name="sb_category_highlight_description">الجزء من الفيديو الذي يبحث عنه أغلب الناس</string>
+    <string name="sb_action_skip">التخطي تلقائيًا</string>
+    <string name="sb_action_ask">إظهار زر التخطي</string>
+    <string name="sb_action_show">الإظهار في شريط البحث</string>
+    <string name="sb_action_off">تعطيل</string>
+</resources>

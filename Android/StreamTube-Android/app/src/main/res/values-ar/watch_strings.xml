@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_more">…المزيد</string>
+    <string name="watch_share">مشاركة</string>
+    <string name="watch_download">تنزيل</string>
+    <string name="watch_save">حفظ</string>
+    <string name="watch_saved">تم الحفظ</string>
+    <string name="watch_watch_later">المشاهدة لاحقًا</string>
+    <string name="watch_saved_to_watch_later">تم الحفظ في المشاهدة لاحقًا</string>
+    <string name="watch_removed_from_watch_later">أُزيل من المشاهدة لاحقًا</string>
+    <string name="watch_audio_only">الصوت فقط</string>
+    <string name="watch_audio_only_on">الصوت فقط: مفعّل</string>
+    <string name="watch_queue">قائمة التشغيل %1$d/%2$d</string>
+    <string name="watch_chapters">الفصول</string>
+    <string name="watch_view_all">عرض الكل</string>
+    <string name="watch_comments">التعليقات</string>
+    <string name="watch_comments_disabled">التعليقات متوقفة.</string>
+    <string name="watch_no_comments">لا تعليقات بعد</string>
+    <string name="watch_like">إعجاب</string>
+    <string name="watch_remove_like">إزالة الإعجاب</string>
+    <string name="watch_dislike">عدم الإعجاب</string>
+    <string name="watch_remove_dislike">إزالة عدم الإعجاب</string>
+    <string name="watch_description">الوصف</string>
+    <string name="watch_queue_title">قائمة التشغيل</string>
+    <string name="watch_category">التصنيف: %1$s</string>
+    <string name="watch_license">الترخيص: %1$s</string>
+    <string name="watch_close">إغلاق</string>
+    <string name="watch_live_chat">الدردشة المباشرة</string>
+    <string name="watch_more_videos">فيديوهات إضافية</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_history">السجل</string>
+    <string name="library_view_all">عرض الكل</string>
+    <string name="library_history_empty">ستظهر هنا الفيديوهات التي تشاهدها.</string>
+    <string name="library_history_paused">سجل المشاهدة متوقف مؤقتًا.</string>
+    <string name="library_more_actions">إجراءات إضافية</string>
+    <string name="library_playlists">قوائم التشغيل</string>
+    <string name="library_new">جديد</string>
+    <string name="library_downloads">التنزيلات</string>
+    <string name="library_subscriptions">الاشتراكات</string>
+    <string name="library_new_playlist">قائمة تشغيل جديدة</string>
+    <string name="library_create">إنشاء</string>
+    <string name="library_playlist_created">أُنشئت \"%1$s\"</string>
+    <string name="library_open">فتح</string>
+    <string name="library_not_signed_in">لم تسجّل الدخول</string>
+    <string name="library_manage_account">إدارة الحساب</string>
+    <string name="library_sign_in_prompt">سجّل الدخول للإعجاب والاشتراك والتعليق ›</string>
+    <string name="playlist_watch_later">المشاهدة لاحقًا</string>
+    <string name="playlist_liked_videos">الفيديوهات التي أعجبتك</string>
+    <string name="playlist_private">خاصة</string>
+    <string name="playlist_private_auto">خاصة • تلقائية</string>
+    <plurals name="library_files">
+        <item quantity="zero">%1$d ملف</item>
+        <item quantity="one">ملف واحد</item>
+        <item quantity="two">ملفان</item>
+        <item quantity="few">%1$d ملفات</item>
+        <item quantity="many">%1$d ملفًا</item>
+        <item quantity="other">%1$d ملف</item>
+    </plurals>
+    <plurals name="library_channels">
+        <item quantity="zero">%1$d قناة</item>
+        <item quantity="one">قناة واحدة</item>
+        <item quantity="two">قناتان</item>
+        <item quantity="few">%1$d قنوات</item>
+        <item quantity="many">%1$d قناة</item>
+        <item quantity="other">%1$d قناة</item>
+    </plurals>
+</resources>
