@@ -2459,7 +2459,7 @@ impl PlayerView {
                         .text_color(white())
                         .child(div().flex_none().child("•"))
                         .child(div().min_w_0().max_w(px(260.)).truncate().child(c))
-                        .child(icon(menu_forward_chevron(direction)).size_4().text_color(white()))
+                        .child(icon(menu_forward_chevron(LayoutDirection::global(cx))).size_4().text_color(white()))
                         // opens the chapter list beside the player
                         .on_click(|_, _, cx| {
                             cx.stop_propagation();
@@ -3442,7 +3442,7 @@ impl PlayerView {
                     .hover(|s| s.bg(hsla(0., 0., 1., 0.1)))
                     .child(div().flex_1().child(translate("Preset effects").to_string()))
                     .child(div().text_color(hsla(0., 0., 1., 0.7)).child(cur))
-                    .child(icon("chevron-right").size_4().text_color(white()))
+                    .child(icon(menu_forward_chevron(direction)).size_4().text_color(white()))
                     .on_click(cx.listener(|t, _, _, cx| {
                     t.menu = Some(Menu::PicturePresets);
                     cx.notify();

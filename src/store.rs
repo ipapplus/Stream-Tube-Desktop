@@ -1064,14 +1064,17 @@ pub fn history_fill_details(v: &VideoItem) -> bool {
         )?;
         Ok(true)
     })();
-    match result {
+    let changed = match result {
         Ok(changed) => changed,
         Err(error) => {
             eprintln!("streamtube: could not update watch history: {error}");
             false
         }
+    };
+    if changed {
+        history_changed();
     }
-    history_changed();
+    changed
 }
 
 fn migrate_history_sync(conn: &Connection) {
